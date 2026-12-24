@@ -10,6 +10,7 @@ import {
 } from '../constants';
 import { getMaxStack } from '../crafting';
 import type { GameState } from '../runtime';
+import { getMissingCocoaRewards } from '../runtime';
 import { isTransparentBlock } from '../constants';
 import { AnimalType, BlockType } from '../types';
 import type { Animal } from '../types';
@@ -21,9 +22,9 @@ import { nextId } from '../ids';
 import {
   computeAnimalTarget,
   applyMovementState,
-  applyCocoaCatBehavior,
   applyMovementSpeed,
 } from './animalBehavior';
+import { applyCocoaCatMovement, applyCocoaCatTouch } from './cocoaCat';
 import { applyAnimalPhysics } from './animalPhysics';
 import { applyAnimalCombat } from './animalCombat';
 
@@ -291,7 +292,8 @@ if (state.tick % 60 === 0) { // Check every second
 const handleAnimalDeath = (animal: Animal, state: GameState): void => {
   if (animal.type === AnimalType.COCOA_CAT) {
     state.cocoaCatDefeated = true;
-    [BlockType.COCOA_HELMET, BlockType.COCOA_CHESTPLATE, BlockType.COCOA_LEGGINGS, BlockType.COCOA_BOOTS].forEach(type => {
+    // Rewards cannot stack, so a second copy could never be picked up.
+    getMissingCocoaRewards(state.player).forEach(type => {
       state.droppedItems.push({
         x: animal.x + animal.width / 2 - 8,
         y: animal.y + animal.height / 2 - 8,
@@ -366,8 +368,8 @@ export const updateAnimals = ({
   for (let i = state.animals.length - 1; i >= 0; i--) {
     const animal = state.animals[i];
 
-    // Resolve deaths before despawning: striking the Cocoa Cat without full armour
-    // also kills the player, who then respawns far beyond the despawn distance.
+    // Resolve deaths before despawning: a player who dies in the same tick as the
+    // Cocoa Cat respawns far beyond the despawn distance and still gets the win.
     if (animal.health <= 0) {
       animalGrid.remove(animal);
       handleAnimalDeath(animal, state);
@@ -434,12 +436,16 @@ export const updateAnimals = ({
     animal.stateTime--;
 
     const intent = computeAnimalTarget(animal, state, animalGrid, foodItems, playAnimalSfx);
-    applyMovementState(animal, intent);
-    applyCocoaCatBehavior(animal, state, intent, isIntersecting);
-    applyMovementSpeed(animal, intent);
+    if (animal.type === AnimalType.COCOA_CAT) {
+      applyCocoaCatMovement(animal, state);
+    } else {
+      applyMovementState(animal, intent);
+      applyMovementSpeed(animal, intent);
+    }
     animalGrid.remove(animal);            // remove at old position before move
     applyAnimalPhysics(animal, state, checkCollision, intent, playAnimalSfx);
     animalGrid.insert(animal);            // reinsert at new position for combat queries
     applyAnimalCombat(animal, state, animalGrid, isIntersecting, playAnimalSfx, intent);
+    if (animal.type === AnimalType.COCOA_CAT) applyCocoaCatTouch(animal, state, isIntersecting);
   }
 };

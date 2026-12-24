@@ -1,4 +1,4 @@
-import { WORLD_HEIGHT, WORLD_WIDTH } from '../constants';
+import { TILE_SIZE, WORLD_HEIGHT, WORLD_WIDTH } from '../constants';
 import { BlockType } from '../types';
 
 export const enum BiomeType {
@@ -16,8 +16,13 @@ export const enum BiomeType {
 
 export const getBiome = (x: number): BiomeType => Math.floor(x / 100) % 10 as BiomeType;
 
+const COCOA_WORLD_START_X = 89000;
+
+/** Whether a horizontal pixel position lies in the Cocoa world behind the portals. */
+export const isInCocoaWorld = (x: number): boolean => x >= COCOA_WORLD_START_X * TILE_SIZE;
+
 export const getSurfaceY = (x: number) => {
-  if (x >= 89000) return Math.floor(WORLD_HEIGHT / 2);
+  if (x >= COCOA_WORLD_START_X) return Math.floor(WORLD_HEIGHT / 2);
   const biomeIndex = getBiome(x);
   if (biomeIndex === BiomeType.OCEAN) {
     return Math.floor(WORLD_HEIGHT / 2);
@@ -57,12 +62,16 @@ type ColumnBaseData = {
 };
 
 const WORLD_WATER_LEVEL = Math.floor(WORLD_HEIGHT / 2);
-const PORTAL_COLUMNS = [1000, 2000, 3000, 89995];
+/** Portals into the Cocoa world. */
+export const ENTRY_PORTAL_COLUMNS = [1000, 2000, 3000];
+const PORTAL_COLUMNS = [...ENTRY_PORTAL_COLUMNS, 89995];
 const CASTLE_START_X = 90030;
 const CASTLE_WIDTH = 80;
 const CASTLE_HEIGHT = 35;
 const CASTLE_Y = Math.floor(WORLD_HEIGHT / 2);
-const THRONE_CENTER_X = CASTLE_START_X + Math.floor(CASTLE_WIDTH / 2);
+/** The column the throne is centred on, and the row of its topmost block. */
+export const THRONE_CENTER_X = CASTLE_START_X + Math.floor(CASTLE_WIDTH / 2);
+export const THRONE_TOP_Y = CASTLE_Y - 6;
 const TREE_SALT = 11;
 const TREE_HEIGHT_SALT = 12;
 const GRASS_SALT = 13;
@@ -152,7 +161,7 @@ const getColumnBaseData = (x: number): ColumnBaseData => {
     actualSurfaceY += 1;
   }
 
-  if (x >= 89000) {
+  if (x >= COCOA_WORLD_START_X) {
     topBlock = BlockType.COCOA_FUR;
     subBlock = BlockType.DIRT;
     actualSurfaceY = WORLD_WATER_LEVEL;
@@ -185,7 +194,7 @@ const fillBaseTerrain = (column: BlockType[], x: number) => {
 
   for (let y = 0; y < WORLD_HEIGHT; y++) {
     if (
-      x < 89000 &&
+      x < COCOA_WORLD_START_X &&
       ((base.biomeIndex === BiomeType.OCEAN && y >= WORLD_WATER_LEVEL && y < base.actualSurfaceY) ||
         (base.biomeIndex === BiomeType.SWAMP && y >= WORLD_WATER_LEVEL + 2 && y < base.actualSurfaceY))
     ) {
@@ -319,7 +328,7 @@ const applySurfaceFeatureFromRoot = (column: BlockType[], x: number, rootX: numb
   const surfaceY = getSurfaceY(rootX);
   const treeChance = getTreeChance(base.biomeIndex);
   const canPlaceTree =
-    rootX < 89000 &&
+    rootX < COCOA_WORLD_START_X &&
     treeChance > 0 &&
     !isNearPortal(rootX) &&
     base.topBlock !== BlockType.WATER &&

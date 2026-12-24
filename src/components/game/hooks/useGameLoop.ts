@@ -2,11 +2,12 @@ import { useEffect, useRef } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import { soundEngine } from '../../../utils/SoundEngine';
 import { MAX_DURABILITY, PLACE_REPEAT_TICKS, TILE_SIZE, WORLD_HEIGHT, WORLD_WIDTH } from '../constants';
-import { AnimalType, BlockType } from '../types';
+import { AnimalType } from '../types';
 import type { FurnaceData } from '../types';
+import { getCurrentGoal } from '../goals';
+import type { Goal } from '../goals';
 import { drawGame } from '../render/drawGame';
 import type { GameState, InventoryStack, Rect } from '../runtime';
-import { grantCocoaStarterKit } from '../runtime';
 import { isTransparentBlock } from '../constants';
 import { checkCollisionAgainstWorld } from '../update/collisionUtils';
 import { updateGame } from '../update/updateGame';
@@ -37,6 +38,7 @@ type UseGameLoopParams = {
   setDiscoveredItems: SetState<Record<number, boolean>>;
   setIsDead: SetState<boolean>;
   setAutoRespawn: SetState<boolean>;
+  setGoal: SetState<Goal | null>;
 };
 
 export const useGameLoop = ({
@@ -55,6 +57,7 @@ export const useGameLoop = ({
   setDiscoveredItems,
   setIsDead,
   setAutoRespawn,
+  setGoal,
 }: UseGameLoopParams) => {
   // The animation loop is mounted once; read the current orientation gate
   // without tearing down the simulation or reloading the save on rotation.
@@ -96,8 +99,6 @@ export const useGameLoop = ({
         }
       }
     }
-    // Always ensure Cocoa tools are present even when loading older saves.
-    grantCocoaStarterKit(state.player, state.discoveredItems);
     // Force one initial UI sync so inventory/discovered items are visible immediately.
     state.invChanged = true;
 
@@ -136,12 +137,6 @@ export const useGameLoop = ({
           state.player.isFlying = !state.player.isFlying;
           if (state.player.isFlying) {
             state.player.health = Math.max(1, state.player.health - 2);
-          }
-
-          if (state.selectedBlock === BlockType.DIRT) {
-            state.player.inventory[BlockType.DIRT] = 0;
-            state.invChanged = true;
-            window.dispatchEvent(new CustomEvent('clearDirt'));
           }
         }
       }
@@ -332,6 +327,10 @@ export const useGameLoop = ({
         setDiscoveredItems({ ...state.discoveredItems });
         state.invChanged = false;
       }
+
+      // Every frame, because crafting makes progress while the simulation is stopped.
+      const goal = getCurrentGoal(state);
+      setGoal(prev => (prev?.title === goal?.title && prev?.hint === goal?.hint ? prev : goal));
 
       if (state.isDead !== prevIsDead) {
         prevIsDead = state.isDead;

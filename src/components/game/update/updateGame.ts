@@ -1,8 +1,8 @@
 import type { UpdateGameContext } from './updateContext';
+import { spawnCocoaCat } from './cocoaCat';
 import { updateAnimals, updateDroppedItems, spawnAnimals } from './updateAnimalSystem';
 import {
   advanceWorldState,
-  clearForcedDirt,
   playDamageSound,
   rewindOrSaveHistory,
   syncDeathState,
@@ -24,7 +24,6 @@ export const updateGame = (context: UpdateGameContext) => {
   }
 
   syncDeathState(state);
-  clearForcedDirt(state);
 
   if (state.isDead) {
     updateDeadPlayer({ canvas, state, checkCollision });
@@ -40,6 +39,7 @@ export const updateGame = (context: UpdateGameContext) => {
   updatePlayerActions({ state, handleInteract });
   updateDroppedItems({ state, isIntersecting });
   spawnAnimals(state);
+  spawnCocoaCat(state);
   updateAnimals({ state, checkCollision, isIntersecting });
   updatePlayerState({ state, checkCollision });
   advanceWorldState({ canvas, state });

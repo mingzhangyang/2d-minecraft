@@ -59,6 +59,13 @@ npm run worker:preview
 - `H`: toggle hotbar
 - Hold `G`: rewind recent player/entity state
 
+## Goals
+
+New players start empty-handed. The panel under the health bar leads through five
+steps: chop a tree, make a pickaxe, smelt iron, find a portal, defeat the Cocoa Cat.
+The cat is the only source of Cocoa armour and tools. Dying keeps the inventory and
+returns the player to the start of the current 100-block region, or to the portal.
+
 ## Debug Controls
 
 Debug controls are disabled by default so gameplay keys cannot trigger destructive actions. Enable them for the current browser by opening the game with `?debugControls` or by setting local storage:

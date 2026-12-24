@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { MAX_DURABILITY, TILE_SIZE } from '../../src/components/game/constants';
+import { INVENTORY_BLOCKS, MAX_DURABILITY, TILE_SIZE } from '../../src/components/game/constants';
 import { BlockType } from '../../src/components/game/types';
 
 const SAVE_KEY = 'blockbuilder_save_v2';
@@ -86,3 +86,8 @@ export const tileCenter = (page: Page, player: { x: number; y: number }, tileX: 
 
 export const hotbarSlot = (page: Page, type: BlockType) =>
   page.locator(`.game-hotbar button[title=${BlockType[type]}]`);
+
+export const panel = (page: Page) => page.locator('.game-inventory-panel');
+export const bagSlot = (page: Page, type: BlockType) =>
+  panel(page).locator('.grid-cols-4 > div').nth(INVENTORY_BLOCKS.indexOf(type));
+export const gridSlot = (page: Page, index: number) => panel(page).locator('.grid-cols-3 > div').nth(index);

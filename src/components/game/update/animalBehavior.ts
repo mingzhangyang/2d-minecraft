@@ -4,8 +4,6 @@ import {
   ANT_FOOD_SEEK_RANGE,
   CAT_TAMED_FOLLOW_DISTANCE,
   CAT_VISION_RANGE,
-  COCOA_CAT_ATTACK_RANGE,
-  COCOA_CAT_HEIGHT_THRESHOLD_TILES,
   HERBIVORE_FOOD_SEEK_RANGE,
   ORCA_HUNT_RADIUS,
   ORCA_MELEE_RANGE,
@@ -15,11 +13,9 @@ import {
   TILE_SIZE,
 } from '../constants';
 import type { GameState } from '../runtime';
-import { hasFullCocoaArmor } from '../runtime';
 import { isDecorationBlock } from '../constants';
 import { AnimalType, BlockType } from '../types';
 import type { Animal, DroppedItem } from '../types';
-import type { Intersector } from './updateContext';
 import type { SpatialHash } from '../spatialHash';
 
 export type AnimalIntent = {
@@ -257,36 +253,6 @@ export const applyMovementState = (animal: Animal, intent: AnimalIntent): void =
   }
 };
 
-/**
- * Handles the Cocoa Cat's instant-kill touch mechanic and overrides intent.targetX
- * to chase the player when the player is above the boss threshold.
- * Must be called after applyMovementState and before applyMovementSpeed.
- */
-export const applyCocoaCatBehavior = (
-  animal: Animal,
-  state: GameState,
-  intent: AnimalIntent,
-  isIntersecting: Intersector,
-): void => {
-  if (animal.type !== AnimalType.COCOA_CAT) return;
-  const { player } = state;
-  const fullCocoaArmor = hasFullCocoaArmor(player);
-
-  if (isIntersecting(animal, player) && (!fullCocoaArmor || player.isFlying)) {
-    player.health = 0;
-  }
-  if (player.y < COCOA_CAT_HEIGHT_THRESHOLD_TILES * TILE_SIZE && !fullCocoaArmor) {
-    intent.targetX = player.x;
-    intent.isTargetingPlayer = true;
-    if (Math.abs(player.x - animal.x) < COCOA_CAT_ATTACK_RANGE && animal.attackCooldown <= 0) {
-      animal.state = 'attacking';
-      animal.stateTime = 30;
-      animal.attackCooldown = 60;
-      animal.attackTimer = 15;
-    }
-  }
-};
-
 /** Sets horizontal velocity based on movement state, animal type, and intent. */
 export const applyMovementSpeed = (animal: Animal, intent: AnimalIntent): void => {
   const { fleeX, targetX, isTargetingPlayer } = intent;
@@ -304,8 +270,6 @@ export const applyMovementSpeed = (animal: Animal, intent: AnimalIntent): void =
     else if (animal.type === AnimalType.ORCA || animal.type === AnimalType.DOLPHIN) speed *= 1.5;
     else if (animal.type === AnimalType.LEOPARD || animal.type === AnimalType.JAGUAR || animal.type === AnimalType.BLACK_JAGUAR) {
       speed *= isTargetingPlayer ? 2.5 : 1.0;
-    } else if (animal.type === AnimalType.COCOA_CAT) {
-      speed *= isTargetingPlayer ? 3.0 : 1.0;
     }
 
     animal.vx = speed * animal.facing;

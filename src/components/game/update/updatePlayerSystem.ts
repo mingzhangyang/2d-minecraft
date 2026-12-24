@@ -13,12 +13,11 @@ import {
   WORLD_WIDTH,
 } from '../constants';
 import { getRequiredProgress } from '../crafting';
-import { ANIMAL_DEFS } from '../animalDefinitions';
-import { AnimalType, BlockType } from '../types';
+import { BlockType } from '../types';
 import type { GameState } from '../runtime';
 import { hasFullCocoaArmor } from '../runtime';
 import type { CollisionChecker } from './updateContext';
-import { getSurfaceY } from '../world';
+import { getSurfaceY, isInCocoaWorld } from '../world';
 import { resolveX, resolveY } from './collisionUtils';
 
 export const updateInventoryOpenPlayer = ({
@@ -204,51 +203,11 @@ for (let x = pStartX; x <= pEndX; x++) {
 }
 
 if (touchingPortal) {
-  if (player.x < 89000 * TILE_SIZE) {
+  if (!isInCocoaWorld(player.x)) {
     player.x = 90000 * TILE_SIZE;
     player.y = (getSurfaceY(90000) - 2) * TILE_SIZE;
     player.vx = 0;
     player.vy = 0;
-
-    const cocoaCatExists = state.animals.some(a => a.type === AnimalType.COCOA_CAT);
-    if (!cocoaCatExists && !state.cocoaCatDefeated) {
-      const castleStartX = 90030;
-      const castleWidth = 80;
-      const throneCenterX = castleStartX + Math.floor(castleWidth / 2);
-      const castleY = Math.floor(WORLD_HEIGHT / 2);
-      const throneSeatY = castleY - 3;
-      const cocoaDef = ANIMAL_DEFS[AnimalType.COCOA_CAT];
-
-      const spawnX = throneCenterX * TILE_SIZE - cocoaDef.width / 2;
-      const spawnY = throneSeatY * TILE_SIZE - cocoaDef.height;
-
-      state.animals.push({
-        x: spawnX,
-        y: spawnY,
-        width: cocoaDef.width,
-        height: cocoaDef.height,
-        vx: 0,
-        vy: 0,
-        type: AnimalType.COCOA_CAT,
-        id: nextId(),
-        state: 'idle',
-        stateTime: 100,
-        facing: -1,
-        health: cocoaDef.health,
-        maxHealth: cocoaDef.health,
-        hurtTime: 0,
-        attackCooldown: 0,
-        launchCooldown: 0,
-        aggro: false,
-        poisonTimer: 0,
-        poisonTick: 0,
-        regenTimer: 0,
-        tamed: false,
-        attackTimer: 0,
-        attackPattern: cocoaDef.attackPattern,
-        chargeTimer: 0,
-      });
-    }
   } else {
     player.x = SPAWN_X * TILE_SIZE;
     player.y = (getSurfaceY(SPAWN_X) - 2) * TILE_SIZE;

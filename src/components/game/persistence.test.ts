@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TILE_SIZE } from './constants';
+import { COCOA_REWARD_BLOCKS, COCOA_TOOL_BLOCKS, TILE_SIZE } from './constants';
 import { loadGame, saveGame } from './persistence';
 import { createInitialGameState } from './runtime';
 import type { GameState } from './runtime';
@@ -84,6 +84,29 @@ describe('save games', () => {
     expect(player.inventory[BlockType.STONE]).toBe(20);
     expect(player.inventory[BlockType.WOOD]).toBe(5);
     expect(original.player.inventory[BlockType.STONE]).toBe(17);
+  });
+
+  it('keeps the Cocoa tools an older save already has', () => {
+    const original = createPlayedState();
+    for (const tool of COCOA_TOOL_BLOCKS) original.player.inventory[tool] = 1;
+    saveGame(original);
+    const { player, discoveredItems } = load().state;
+    for (const tool of COCOA_TOOL_BLOCKS) {
+      expect(player.inventory[tool]).toBe(1);
+      expect(discoveredItems[tool]).toBe(true);
+    }
+  });
+
+  it('lets the Cocoa Cat return if any of its rewards was never collected', () => {
+    const original = createPlayedState();
+    original.cocoaCatDefeated = true;
+    for (const reward of COCOA_REWARD_BLOCKS) original.player.inventory[reward] = 1;
+    saveGame(original);
+    expect(load().state.cocoaCatDefeated).toBe(true);
+
+    original.player.inventory[BlockType.COCOA_PICKAXE] = 0;
+    saveGame(original);
+    expect(load().state.cocoaCatDefeated).toBe(false);
   });
 
   it('stays playable when any single field is missing or has the wrong type', () => {

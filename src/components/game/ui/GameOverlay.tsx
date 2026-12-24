@@ -1,6 +1,7 @@
 import type { MouseEvent } from 'react';
 import { Drumstick, Heart } from 'lucide-react';
 import { INVENTORY_BLOCKS, MAX_DURABILITY } from '../constants';
+import type { Goal } from '../goals';
 import { BlockIcon } from '../render/rendering';
 import { BlockType, FurnaceData } from '../types';
 import type { FurnaceSlotType, HoveredSlot, InventoryStack } from '../runtime';
@@ -25,6 +26,7 @@ type GameOverlayProps = {
   cursorItem: InventoryStack | null;
   mousePos: { x: number; y: number };
   stats: GameStats;
+  goal: Goal | null;
   inventory: Record<number, number>;
   durability: Record<number, number>;
   discoveredItems: Record<number, boolean>;
@@ -97,6 +99,17 @@ function StackDisplay({ type, count, durability, large = false }: StackDisplayPr
   );
 }
 
+function GoalText({ goal }: { goal: Goal }) {
+  return (
+    <>
+      <p className="font-bold">
+        Goal {goal.step}/{goal.total}: {goal.title}
+      </p>
+      <p>{goal.hint}</p>
+    </>
+  );
+}
+
 export function GameOverlay({
   isDead,
   isInventoryOpen,
@@ -110,6 +123,7 @@ export function GameOverlay({
   cursorItem,
   mousePos,
   stats,
+  goal,
   inventory,
   durability,
   discoveredItems,
@@ -181,88 +195,96 @@ export function GameOverlay({
               </div>
             </div>
 
-            {openFurnaceId && furnaceUI ? (
-              <div>
-                <h2 className="mb-2 text-xl font-bold text-[#373737]">Furnace</h2>
-                <div className="flex items-center gap-6">
-                  <div className="flex flex-col gap-4">
-                    <div
-                      className={`${slotClassName} h-16 w-16`}
-                      onMouseDown={event => onFurnaceMouseDown(event, 'input')}
-                      onContextMenu={event => event.preventDefault()}
-                    >
-                      {furnaceUI.input && <StackDisplay type={furnaceUI.input.type} count={furnaceUI.input.count} />}
-                    </div>
-
-                    <div className="relative flex h-8 w-16 items-center justify-center">
-                      <div className="mask-fire h-8 w-8 bg-[#373737] opacity-20" />
-                      {furnaceUI.maxFuel > 0 && (
-                        <div
-                          className="mask-fire absolute bottom-0 w-8 bg-orange-500"
-                          style={{ height: `${(furnaceUI.fuelLeft / furnaceUI.maxFuel) * 32}px` }}
-                        />
-                      )}
-                    </div>
-
-                    <div
-                      className={`${slotClassName} h-16 w-16`}
-                      onMouseDown={event => onFurnaceMouseDown(event, 'fuel')}
-                      onContextMenu={event => event.preventDefault()}
-                    >
-                      {furnaceUI.fuel && <StackDisplay type={furnaceUI.fuel.type} count={furnaceUI.fuel.count} />}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col items-center">
-                    <div className="relative h-4 w-12 overflow-hidden bg-[#373737]">
+            <div>
+              {openFurnaceId && furnaceUI ? (
+                <div>
+                  <h2 className="mb-2 text-xl font-bold text-[#373737]">Furnace</h2>
+                  <div className="flex items-center gap-6">
+                    <div className="flex flex-col gap-4">
                       <div
-                        className="absolute left-0 top-0 bottom-0 bg-white"
-                        style={{ width: `${(furnaceUI.progress / 600) * 100}%` }}
-                      />
-                    </div>
-                    <div className="mt-2 text-4xl font-bold text-[#373737]">➔</div>
-                  </div>
-
-                  <div
-                    className={`${slotClassName} h-20 w-20`}
-                    onMouseDown={event => onFurnaceMouseDown(event, 'output')}
-                    onContextMenu={event => event.preventDefault()}
-                  >
-                    {furnaceUI.output && <StackDisplay type={furnaceUI.output.type} count={furnaceUI.output.count} large />}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div>
-                <h2 className="mb-2 text-xl font-bold text-[#373737]">Crafting</h2>
-                <div className="flex items-center gap-6">
-                  <div className="grid grid-cols-3 gap-2">
-                    {craftingGrid.map((slot, index) => (
-                      <div
-                        key={index}
                         className={`${slotClassName} h-16 w-16`}
-                        onMouseDown={event => onCraftingGridMouseDown(event, index)}
+                        onMouseDown={event => onFurnaceMouseDown(event, 'input')}
                         onContextMenu={event => event.preventDefault()}
-                        onMouseEnter={() => onHoveredSlotChange({ type: 'crafting', index })}
-                        onMouseLeave={() => onHoveredSlotChange(null)}
                       >
-                        {slot && <StackDisplay type={slot.type} count={slot.count} />}
+                        {furnaceUI.input && <StackDisplay type={furnaceUI.input.type} count={furnaceUI.input.count} />}
                       </div>
-                    ))}
-                  </div>
 
-                  <div className="text-4xl font-bold text-[#373737]">➔</div>
+                      <div className="relative flex h-8 w-16 items-center justify-center">
+                        <div className="mask-fire h-8 w-8 bg-[#373737] opacity-20" />
+                        {furnaceUI.maxFuel > 0 && (
+                          <div
+                            className="mask-fire absolute bottom-0 w-8 bg-orange-500"
+                            style={{ height: `${(furnaceUI.fuelLeft / furnaceUI.maxFuel) * 32}px` }}
+                          />
+                        )}
+                      </div>
 
-                  <div
-                    className={`${slotClassName} h-20 w-20`}
-                    onMouseDown={onCraftingResultMouseDown}
-                    onContextMenu={event => event.preventDefault()}
-                  >
-                    {craftingResult && <StackDisplay type={craftingResult.type} count={craftingResult.count} large />}
+                      <div
+                        className={`${slotClassName} h-16 w-16`}
+                        onMouseDown={event => onFurnaceMouseDown(event, 'fuel')}
+                        onContextMenu={event => event.preventDefault()}
+                      >
+                        {furnaceUI.fuel && <StackDisplay type={furnaceUI.fuel.type} count={furnaceUI.fuel.count} />}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col items-center">
+                      <div className="relative h-4 w-12 overflow-hidden bg-[#373737]">
+                        <div
+                          className="absolute left-0 top-0 bottom-0 bg-white"
+                          style={{ width: `${(furnaceUI.progress / 600) * 100}%` }}
+                        />
+                      </div>
+                      <div className="mt-2 text-4xl font-bold text-[#373737]">➔</div>
+                    </div>
+
+                    <div
+                      className={`${slotClassName} h-20 w-20`}
+                      onMouseDown={event => onFurnaceMouseDown(event, 'output')}
+                      onContextMenu={event => event.preventDefault()}
+                    >
+                      {furnaceUI.output && <StackDisplay type={furnaceUI.output.type} count={furnaceUI.output.count} large />}
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              ) : (
+                <div>
+                  <h2 className="mb-2 text-xl font-bold text-[#373737]">Crafting</h2>
+                  <div className="flex items-center gap-6">
+                    <div className="grid grid-cols-3 gap-2">
+                      {craftingGrid.map((slot, index) => (
+                        <div
+                          key={index}
+                          className={`${slotClassName} h-16 w-16`}
+                          onMouseDown={event => onCraftingGridMouseDown(event, index)}
+                          onContextMenu={event => event.preventDefault()}
+                          onMouseEnter={() => onHoveredSlotChange({ type: 'crafting', index })}
+                          onMouseLeave={() => onHoveredSlotChange(null)}
+                        >
+                          {slot && <StackDisplay type={slot.type} count={slot.count} />}
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="text-4xl font-bold text-[#373737]">➔</div>
+
+                    <div
+                      className={`${slotClassName} h-20 w-20`}
+                      onMouseDown={onCraftingResultMouseDown}
+                      onContextMenu={event => event.preventDefault()}
+                    >
+                      {craftingResult && <StackDisplay type={craftingResult.type} count={craftingResult.count} large />}
+                    </div>
+                  </div>
+                </div>
+              )}
+              {/* Zero width plus min-width keeps long hints from widening the column. */}
+              {goal && (
+                <div className="game-goal mt-6 w-0 min-w-full rounded border-2 border-[#8B8B8B] bg-white/40 p-3 text-sm text-[#373737]">
+                  <GoalText goal={goal} />
+                </div>
+              )}
+            </div>
           </div>
 
           {cursorItem && (
@@ -355,6 +377,11 @@ export function GameOverlay({
             />
           ))}
         </div>
+        {goal && !isInventoryOpen && (
+          <div className="game-goal w-0 min-w-full rounded-lg bg-black/60 p-3 text-sm text-white">
+            <GoalText goal={goal} />
+          </div>
+        )}
       </div>
     </>
   );
