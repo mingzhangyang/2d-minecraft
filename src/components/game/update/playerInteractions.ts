@@ -4,6 +4,7 @@ import { AnimalType, BlockType } from '../types';
 import type { FurnaceData } from '../types';
 import type { GameState } from '../runtime';
 import {
+  isPlaceableBlock,
   isReplaceableBlock,
 } from '../constants';
 import {
@@ -50,6 +51,10 @@ export const handleInteract = (
   if (distSq > currentReach * currentReach) return;
 
   if (button === 2) { // Right click: place / interact
+    // Holding the button repeats placement only. Everything else happens once per
+    // press; otherwise a held click would eat until full and then place the food.
+    const endHold = () => { state.mouse.rightDown = false; };
+
     // Tame an animal with food
     const isMeat = isTamingFood(state.selectedBlock);
     if (isMeat && state.player.inventory[state.selectedBlock] > 0) {
@@ -66,6 +71,7 @@ export const handleInteract = (
             animal.aggro = false;
             state.player.inventory[state.selectedBlock]--;
             state.invChanged = true;
+            endHold();
             return;
           }
         }
@@ -81,6 +87,7 @@ export const handleInteract = (
       setFurnaceUI(state.furnaces[id]);
       setOpenFurnaceId(id);
       setIsInventoryOpen(true);
+      endHold();
       return;
     }
 
@@ -90,6 +97,7 @@ export const handleInteract = (
         state.player.hunger = Math.min(state.player.maxHunger, state.player.hunger + 3);
         state.player.inventory[BlockType.APPLE]--;
         state.invChanged = true;
+        endHold();
         return;
       }
     }
@@ -98,6 +106,7 @@ export const handleInteract = (
         state.player.hunger = Math.min(state.player.maxHunger, state.player.hunger + 1);
         state.player.inventory[BlockType.WORM]--;
         state.invChanged = true;
+        endHold();
         return;
       }
     }
@@ -108,6 +117,7 @@ export const handleInteract = (
         state.player.hurtTime = 10;
         state.player.inventory[state.selectedBlock]--;
         state.invChanged = true;
+        endHold();
         return;
       }
     }
@@ -116,18 +126,25 @@ export const handleInteract = (
         state.player.hunger = Math.min(state.player.maxHunger, state.player.hunger + 8);
         state.player.inventory[state.selectedBlock]--;
         state.invChanged = true;
+        endHold();
         return;
       }
     }
 
     // Place block
-    if (isReplaceableBlock(state.world[gridX][gridY]) && state.player.inventory[state.selectedBlock] > 0) {
+    if (
+      isPlaceableBlock(state.selectedBlock) &&
+      isReplaceableBlock(state.world[gridX][gridY]) &&
+      state.player.inventory[state.selectedBlock] > 0
+    ) {
       const blockRect = { x: gridX * TILE_SIZE, y: gridY * TILE_SIZE, width: TILE_SIZE, height: TILE_SIZE };
       if (!isIntersecting(state.player, blockRect)) {
         soundEngine.place();
         state.world[gridX][gridY] = state.selectedBlock;
         state.player.inventory[state.selectedBlock]--;
         state.invChanged = true;
+        // The next repeat would open the furnace that was just placed.
+        if (state.selectedBlock === BlockType.FURNACE) endHold();
       }
     }
 

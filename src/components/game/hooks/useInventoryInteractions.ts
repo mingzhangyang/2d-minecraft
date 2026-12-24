@@ -177,6 +177,12 @@ export const useInventoryInteractions = ({
 
     if (slotType === 'output') {
       if (furnace.output) {
+        // Undiscovered items have no usable inventory slot, so taking a smelted
+        // item must reveal it just like crafting or picking one up does.
+        const outputType = furnace.output.type;
+        gameState.current.discoveredItems[outputType] = true;
+        setDiscoveredItems(prev => ({ ...prev, [outputType]: true }));
+
         if (!cursorItem) {
           setCursorItem({ ...furnace.output });
           furnace.output = null;

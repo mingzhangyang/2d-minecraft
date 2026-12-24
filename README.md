@@ -17,6 +17,7 @@ The dev server runs on port 3000 by default.
 
 ```bash
 npm test          # Run Vitest tests
+npm run test:e2e  # Run Playwright browser tests against a production build
 npm run lint      # Run TypeScript checks
 npm run build     # Build production assets
 npm run preview   # Preview the production build

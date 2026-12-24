@@ -43,11 +43,54 @@ export const TREE_BLOCKS = new Set<BlockType>([
   BlockType.PALM_LEAVES,
 ]);
 
+/** Food, materials, tools and armour: usable from the inventory, but not blocks. */
+export const ITEM_ONLY_BLOCKS = new Set<BlockType>([
+  BlockType.APPLE,
+  BlockType.WORM,
+  BlockType.MEAT,
+  BlockType.COOKED_MEAT,
+  BlockType.BEEF,
+  BlockType.COOKED_BEEF,
+  BlockType.PORK,
+  BlockType.COOKED_PORK,
+  BlockType.CHICKEN_MEAT,
+  BlockType.COOKED_CHICKEN_MEAT,
+  BlockType.FISH_MEAT,
+  BlockType.COOKED_FISH_MEAT,
+  BlockType.COAL,
+  BlockType.STICK,
+  BlockType.FANG,
+  BlockType.IRON_INGOT,
+  BlockType.GOLD_INGOT,
+  BlockType.DIAMOND,
+  BlockType.WOODEN_PICKAXE,
+  BlockType.STONE_PICKAXE,
+  BlockType.IRON_PICKAXE,
+  BlockType.GOLD_PICKAXE,
+  BlockType.DIAMOND_PICKAXE,
+  BlockType.WOODEN_SWORD,
+  BlockType.STONE_SWORD,
+  BlockType.IRON_SWORD,
+  BlockType.GOLD_SWORD,
+  BlockType.DIAMOND_SWORD,
+  BlockType.FANG_LANCE,
+  BlockType.COCOA_SWORD,
+  BlockType.COCOA_AXE,
+  BlockType.COCOA_HAMMER,
+  BlockType.COCOA_PICKAXE,
+  BlockType.COCOA_SPEAR,
+  BlockType.COCOA_HELMET,
+  BlockType.COCOA_CHESTPLATE,
+  BlockType.COCOA_LEGGINGS,
+  BlockType.COCOA_BOOTS,
+]);
+
 export const isDecorationBlock  = (b: BlockType): boolean => DECORATION_BLOCKS.has(b);
 export const isTransparentBlock = (b: BlockType): boolean => TRANSPARENT_BLOCKS.has(b);
 export const isNonCollidingBlock = (b: BlockType): boolean => NON_COLLIDING_BLOCKS.has(b);
 export const isReplaceableBlock = (b: BlockType): boolean => REPLACEABLE_BLOCKS.has(b);
 export const isTreeBlock        = (b: BlockType): boolean => TREE_BLOCKS.has(b);
+export const isPlaceableBlock   = (b: BlockType): boolean => b !== BlockType.AIR && !ITEM_ONLY_BLOCKS.has(b);
 
 export const TILE_SIZE = 32;
 export const WORLD_WIDTH = 100000;
@@ -56,6 +99,8 @@ export const GRAVITY = 0.4;
 export const JUMP_FORCE = -8;
 export const MOVE_SPEED = 4;
 export const REACH = TILE_SIZE * 5;
+/** Ticks between placements while the place button is held. */
+export const PLACE_REPEAT_TICKS = 10;
 const clampHugeNumber = (value: number): number =>
   Number.isFinite(value) ? value : Number.MAX_VALUE;
 

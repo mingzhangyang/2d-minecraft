@@ -131,6 +131,18 @@ export const grantCocoaStarterKit = (
   }
 };
 
+/** Returns a copy of `inventory` with the given stacks (cursor, crafting grid) put back. */
+export const withReturnedStacks = (
+  inventory: Record<number, number>,
+  stacks: (InventoryStack | null)[],
+): Record<number, number> => {
+  const result = { ...inventory };
+  for (const stack of stacks) {
+    if (stack) result[stack.type] = (result[stack.type] || 0) + stack.count;
+  }
+  return result;
+};
+
 export const createInitialPlayer = (): Player => {
   const player: Player = {
     inventory: createEmptyInventory(),

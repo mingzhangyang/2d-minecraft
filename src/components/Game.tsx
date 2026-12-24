@@ -5,12 +5,13 @@ import { BlockType, FurnaceData } from './game/types';
 import { createEmptyInventory } from './game/state';
 import { GameOverlay } from './game/ui/GameOverlay';
 import type { GameState, HoveredSlot, InventoryStack } from './game/runtime';
-import { createInitialGameState, respawnPlayer } from './game/runtime';
+import { createInitialGameState, respawnPlayer, withReturnedStacks } from './game/runtime';
 import { useGameLoop } from './game/hooks/useGameLoop';
 import { useLandscapeMode } from './game/hooks/useLandscapeMode';
 import { usePortraitDialogFocus } from './game/hooks/usePortraitDialogFocus';
 import { useInventoryInteractions } from './game/hooks/useInventoryInteractions';
 import { deleteSave } from './game/persistence';
+import { startNewGame } from './game/newGame';
 import { initAnalytics, track } from '../utils/analytics';
 
 export default function Game() {
@@ -36,6 +37,13 @@ export default function Game() {
   const [cursorItem, setCursorItem] = useState<InventoryStack | null>(null);
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const hoveredSlotRef = useRef<HoveredSlot | null>(null);
+  // Items on the cursor or in the grid have already left the player's inventory.
+  // These mirrors let closing the inventory and saving count them synchronously.
+  const craftingGridRef = useRef(craftingGrid);
+  craftingGridRef.current = craftingGrid;
+  const cursorItemRef = useRef(cursorItem);
+  cursorItemRef.current = cursorItem;
+  const getHeldStacks = () => [cursorItemRef.current, ...craftingGridRef.current];
   const gameStateRef = useRef<GameState | null>(null);
 
   if (gameStateRef.current === null) {
@@ -48,6 +56,7 @@ export default function Game() {
     canvasRef,
     gameState,
     isPaused: needsLandscape,
+    getHeldStacks,
     setShowControls,
     setShowHotbar,
     setIsInventoryOpen,
@@ -106,21 +115,16 @@ export default function Game() {
     const handleClose = () => {
       setOpenFurnaceId(null);
       setFurnaceUI(null);
-      setInventory(prev => {
-        const newInv = { ...prev };
-        setCursorItem(cursor => {
-          if (cursor) newInv[cursor.type] = (newInv[cursor.type] || 0) + cursor.count;
-          return null;
-        });
-        setCraftingGrid(grid => {
-          grid.forEach(slot => {
-            if (slot) newInv[slot.type] = (newInv[slot.type] || 0) + slot.count;
-          });
-          return Array(9).fill(null);
-        });
-        gameState.current.player.inventory = { ...newInv };
-        return newInv;
-      });
+
+      const newInv = withReturnedStacks(gameState.current.player.inventory, getHeldStacks());
+      // Clear the mirrors now so a second close before the next render is a no-op.
+      cursorItemRef.current = null;
+      craftingGridRef.current = Array(9).fill(null);
+
+      gameState.current.player.inventory = newInv;
+      setInventory({ ...newInv });
+      setCursorItem(null);
+      setCraftingGrid(craftingGridRef.current);
     };
     
     const handleForceClose = () => {
@@ -220,18 +224,17 @@ export default function Game() {
     // From the death screen the isDead -> false transition already counts it.
     if (!isDead) track('play');
     deleteSave();
-    // Reinitialize game state in place
     const state = gameState.current;
-    const fresh = createInitialGameState();
-    Object.assign(state, fresh);
+    startNewGame(state);
     setIsDead(false);
-    setInventory({ ...fresh.player.inventory });
-    setDurability({ ...fresh.player.durability });
-    setDiscoveredItems({ ...fresh.discoveredItems });
-    setSelectedBlock(fresh.selectedBlock);
+    setIsInventoryOpen(false);
+    setInventory({ ...state.player.inventory });
+    setDurability({ ...state.player.durability });
+    setDiscoveredItems({ ...state.discoveredItems });
+    setSelectedBlock(state.selectedBlock);
     setStats({
-      health: fresh.player.health,
-      hunger: fresh.player.hunger,
+      health: state.player.health,
+      hunger: state.player.hunger,
       daysPlayed: 0,
     });
 
