@@ -13,6 +13,7 @@ import { usePortraitDialogFocus } from './game/hooks/usePortraitDialogFocus';
 import { useInventoryInteractions } from './game/hooks/useInventoryInteractions';
 import { deleteSave } from './game/persistence';
 import { startNewGame } from './game/newGame';
+import { getWorldSeed } from './game/world';
 import { initAnalytics, track } from '../utils/analytics';
 
 export default function Game() {
@@ -259,6 +260,7 @@ export default function Game() {
         cursorItem={cursorItem}
         mousePos={mousePos}
         stats={stats}
+        worldSeed={getWorldSeed(gameState.current.world)}
         goal={goal}
         inventory={inventory}
         durability={durability}

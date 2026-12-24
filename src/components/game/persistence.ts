@@ -5,11 +5,20 @@
  * generating a second baseline world during every save.
  */
 import type { GameState, InventoryStack } from './runtime';
-import { getMissingCocoaRewards, withReturnedStacks } from './runtime';
+import { getMissingCocoaRewards, getSpawnPosition, withReturnedStacks } from './runtime';
 import { createEmptyInventory } from './state';
 import { BlockType, Weather } from './types';
 import type { FurnaceData } from './types';
-import { disposeWorldStreaming, generateWorld, getDirtyWorldEdits } from './world';
+import {
+  CLASSIC_SEED,
+  disposeWorldStreaming,
+  generateWorld,
+  getDirtyWorldEdits,
+  getWorldSeed,
+  isWorldSeed,
+  spawnAnimals,
+} from './world';
+import { clearAnimalGrid } from './update/updateAnimalSystem';
 import { MAX_DURABILITY, TILE_SIZE, WORLD_HEIGHT, WORLD_WIDTH } from './constants';
 
 const SAVE_KEY = 'blockbuilder_save_v2';
@@ -17,6 +26,8 @@ const LEGACY_SAVE_KEYS = ['blockbuilder_save_v1'];
 
 type SaveData = {
   version: 2;
+  /** Decides the terrain under `worldDeltas`. Absent in saves from before seeds: the classic world. */
+  seed?: number;
   tick: number;
   timeOfDay: number;
   weather: string;
@@ -47,6 +58,7 @@ export const saveGame = (state: GameState, heldStacks: (InventoryStack | null)[]
 
     const data: SaveData = {
       version: 2,
+      seed: getWorldSeed(state.world),
       tick: state.tick,
       timeOfDay: state.timeOfDay,
       weather: state.weather,
@@ -153,7 +165,10 @@ export const loadGame = (state: GameState): boolean => {
 
     // Restore world from the deterministic baseline and replay tracked edits.
     disposeWorldStreaming(state.world);
-    state.world = generateWorld();
+    state.world = generateWorld(isWorldSeed(data.seed) ? data.seed : CLASSIC_SEED);
+    // Animals are not saved; those already there stood on the terrain of another world.
+    state.animals = spawnAnimals(state.world);
+    clearAnimalGrid();
     for (const edit of Array.isArray(data.worldDeltas) ? data.worldDeltas : []) {
       if (!Array.isArray(edit)) continue;
       const [x, y, block] = edit;
@@ -162,7 +177,8 @@ export const loadGame = (state: GameState): boolean => {
       }
     }
 
-    // Restore player. A position is only usable as a pair; otherwise stay at spawn.
+    // Restore player. A position is only usable as a pair; otherwise start at spawn.
+    Object.assign(player, getSpawnPosition(state.world));
     const x = asNumber(saved.x, -1);
     const y = asNumber(saved.y, -1);
     if (isInsideWorld(x, y)) {

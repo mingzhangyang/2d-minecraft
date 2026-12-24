@@ -11,12 +11,15 @@ import {
   SHARK_ATTACK_RANGE,
   SNAKE_HUNT_RANGE,
   TILE_SIZE,
+  ZOMBIE_CHASE_SPEED,
+  ZOMBIE_WANDER_SPEED,
 } from '../constants';
 import type { GameState } from '../runtime';
 import { isDecorationBlock } from '../constants';
 import { AnimalType, BlockType } from '../types';
 import type { Animal, DroppedItem } from '../types';
 import type { SpatialHash } from '../spatialHash';
+import { getZombieIntent } from './zombies';
 
 export type AnimalIntent = {
   targetX: number | null;
@@ -42,6 +45,8 @@ export const computeAnimalTarget = (
   foodItems: DroppedItem[],
   playAnimalSfx: SfxPlayer,
 ): AnimalIntent => {
+  if (animal.type === AnimalType.ZOMBIE) return getZombieIntent(animal, state);
+
   const { player } = state;
   let targetX: number | null = null;
   let isTargetingPlayer = false;
@@ -256,6 +261,7 @@ export const applyMovementState = (animal: Animal, intent: AnimalIntent): void =
 /** Sets horizontal velocity based on movement state, animal type, and intent. */
 export const applyMovementSpeed = (animal: Animal, intent: AnimalIntent): void => {
   const { fleeX, targetX, isTargetingPlayer } = intent;
+  if (animal.type === AnimalType.ZOMBIE && animal.hurtTime > 0) return; // still being knocked back
   if (animal.state === 'walking') {
     let speed = 1;
     if (fleeX !== null) speed = 2.5;
@@ -270,6 +276,8 @@ export const applyMovementSpeed = (animal: Animal, intent: AnimalIntent): void =
     else if (animal.type === AnimalType.ORCA || animal.type === AnimalType.DOLPHIN) speed *= 1.5;
     else if (animal.type === AnimalType.LEOPARD || animal.type === AnimalType.JAGUAR || animal.type === AnimalType.BLACK_JAGUAR) {
       speed *= isTargetingPlayer ? 2.5 : 1.0;
+    } else if (animal.type === AnimalType.ZOMBIE) {
+      speed = targetX !== null || fleeX !== null ? ZOMBIE_CHASE_SPEED : ZOMBIE_WANDER_SPEED;
     }
 
     animal.vx = speed * animal.facing;

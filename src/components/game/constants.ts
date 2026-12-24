@@ -12,7 +12,7 @@ export const DECORATION_BLOCKS = new Set<BlockType>([
   BlockType.FLOWER_BLOOM,
 ]);
 
-export const TRANSPARENT_BLOCKS = new Set<BlockType>([BlockType.AIR, ...DECORATION_BLOCKS]);
+export const TRANSPARENT_BLOCKS = new Set<BlockType>([BlockType.AIR, BlockType.TORCH, ...DECORATION_BLOCKS]);
 
 export const NON_COLLIDING_BLOCKS = new Set<BlockType>([
   BlockType.AIR,
@@ -23,6 +23,7 @@ export const NON_COLLIDING_BLOCKS = new Set<BlockType>([
   BlockType.CACTUS,
   BlockType.MAGMA,
   BlockType.COCOA_PORTAL,
+  BlockType.TORCH,
 ]);
 
 export const REPLACEABLE_BLOCKS = new Set<BlockType>([
@@ -127,6 +128,23 @@ export const COCOA_CAT_MAX_LEAP_SPEED = 6;
 export const COCOA_CAT_SIGHT_RANGE = 700;
 /** ...and gives up on one beyond this. */
 export const COCOA_CAT_GIVE_UP_RANGE = 1500;
+
+// Zombies, the enemies of the night. Health, damage and number are in ANIMAL_DEFS.
+/** The first night is quiet: it falls 30 seconds into a new game. */
+export const ZOMBIE_FIRST_TICK = 7200;
+/** Ticks between attempts to send in another one. */
+export const ZOMBIE_SPAWN_INTERVAL = 300;
+/** Slower than the player (MOVE_SPEED), who can always walk away. */
+export const ZOMBIE_CHASE_SPEED = 1.8;
+export const ZOMBIE_WANDER_SPEED = 0.8;
+export const ZOMBIE_SIGHT_RANGE = 900;
+export const ZOMBIE_SIGHT_RANGE_VERTICAL = 320;
+/** Zombies do not come closer to a torch than this, in pixels, unless they were hit... */
+export const ZOMBIE_TORCH_FEAR_RANGE = 5 * TILE_SIZE;
+/** ...and do not appear within this distance of one. */
+export const ZOMBIE_SPAWN_TORCH_DISTANCE = 10 * TILE_SIZE;
+/** Ticks per point of health lost in daylight. */
+export const ZOMBIE_SUNBURN_INTERVAL = 15;
 
 export const COCOA_SWORD_DAMAGE = clampHugeNumber(1e3424);
 export const COCOA_HAMMER_BASE_DAMAGE = clampHugeNumber(1e456);
@@ -240,6 +258,7 @@ export const BLOCK_COLORS: Record<BlockType, string> = {
   [BlockType.COCOA_HAMMER]: 'transparent',
   [BlockType.COCOA_PICKAXE]: 'transparent',
   [BlockType.COCOA_SPEAR]: 'transparent',
+  [BlockType.TORCH]: 'transparent',
 };
 
 export const INVENTORY_BLOCKS = [
@@ -259,6 +278,7 @@ export const INVENTORY_BLOCKS = [
   BlockType.MEAT,
   BlockType.COAL,
   BlockType.FURNACE,
+  BlockType.TORCH,
   BlockType.COOKED_MEAT,
   BlockType.BEEF,
   BlockType.COOKED_BEEF,

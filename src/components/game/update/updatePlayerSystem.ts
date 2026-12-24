@@ -17,7 +17,7 @@ import { BlockType } from '../types';
 import type { GameState } from '../runtime';
 import { hasFullCocoaArmor } from '../runtime';
 import type { CollisionChecker } from './updateContext';
-import { getSurfaceY, isInCocoaWorld } from '../world';
+import { getWorldSurfaceY, isInCocoaWorld } from '../world';
 import { resolveX, resolveY } from './collisionUtils';
 
 export const updateInventoryOpenPlayer = ({
@@ -205,12 +205,12 @@ for (let x = pStartX; x <= pEndX; x++) {
 if (touchingPortal) {
   if (!isInCocoaWorld(player.x)) {
     player.x = 90000 * TILE_SIZE;
-    player.y = (getSurfaceY(90000) - 2) * TILE_SIZE;
+    player.y = (getWorldSurfaceY(state.world, 90000) - 2) * TILE_SIZE;
     player.vx = 0;
     player.vy = 0;
   } else {
     player.x = SPAWN_X * TILE_SIZE;
-    player.y = (getSurfaceY(SPAWN_X) - 2) * TILE_SIZE;
+    player.y = (getWorldSurfaceY(state.world, SPAWN_X) - 2) * TILE_SIZE;
     player.vx = 0;
     player.vy = 0;
   }

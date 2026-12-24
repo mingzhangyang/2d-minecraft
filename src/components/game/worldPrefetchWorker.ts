@@ -2,6 +2,8 @@ import { generateBaseColumnSync } from './world/generation';
 import { BlockType } from './types';
 
 type PrefetchRequest = {
+  /** Must be the seed of the world that asks, or its columns would not fit together. */
+  seed: number;
   columns: number[];
 };
 
@@ -18,7 +20,7 @@ workerScope.onmessage = (event: MessageEvent<PrefetchRequest>) => {
   const requestedColumns = Array.isArray(event.data?.columns) ? event.data.columns : [];
   const columns: Array<[number, BlockType[]]> = requestedColumns.map(x => [
     x,
-    generateBaseColumnSync(x),
+    generateBaseColumnSync(x, event.data.seed),
   ]);
   workerScope.postMessage({ columns });
 };

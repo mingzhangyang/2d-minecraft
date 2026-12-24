@@ -17,7 +17,7 @@ describe('isPlaceableBlock', () => {
   });
 
   it('accepts crafted building blocks', () => {
-    for (const block of [BlockType.PLANKS, BlockType.BRICKS, BlockType.FURNACE]) {
+    for (const block of [BlockType.PLANKS, BlockType.BRICKS, BlockType.FURNACE, BlockType.TORCH]) {
       expect(isPlaceableBlock(block), BlockType[block]).toBe(true);
     }
   });

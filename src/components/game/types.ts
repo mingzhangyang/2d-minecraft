@@ -74,6 +74,7 @@ export enum BlockType {
   COCOA_HAMMER = 72,
   COCOA_PICKAXE = 73,
   COCOA_SPEAR = 74,
+  TORCH = 75,
 }
 
 export interface Player {
@@ -129,6 +130,7 @@ export enum AnimalType {
   JAGUAR = 'JAGUAR',
   BLACK_JAGUAR = 'BLACK_JAGUAR',
   COCOA_CAT = 'COCOA_CAT',
+  ZOMBIE = 'ZOMBIE',
 }
 
 export enum Weather {

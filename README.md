@@ -66,6 +66,21 @@ steps: chop a tree, make a pickaxe, smelt iron, find a portal, defeat the Cocoa 
 The cat is the only source of Cocoa armour and tools. Dying keeps the inventory and
 returns the player to the start of the current 100-block region, or to the portal.
 
+## Worlds, Caves and Nights
+
+Every new game gets a random world, shown as `World Seed` in the controls overlay. To
+start a new game in a particular world, open the game with `?seed=123` (1 to 4294967295);
+the parameter does not affect an existing save. Saves from before seeds have the
+`Classic` world, whose terrain never changes and has no caves.
+
+- Caves lie under every seeded world. Stairs lead down to them from the surface.
+- It is dark underground and at night. Coal above a stick makes four torches, which
+  light their surroundings when placed or held.
+- From the second night on, zombies come out of the dark. They keep away from torches
+  unless they are hit, burn in daylight, and leave coal when killed.
+
+The land from column 89000 on, with the Cocoa Cat's castle, is the same in every world.
+
 ## Debug Controls
 
 Debug controls are disabled by default so gameplay keys cannot trigger destructive actions. Enable them for the current browser by opening the game with `?debugControls` or by setting local storage:
@@ -85,6 +100,9 @@ When enabled:
 ## Save Data
 
 The game auto-saves to `localStorage` every 30 seconds and before page unload. A new game clears the current save.
+A save holds the world seed and the player's changes to the terrain, not the terrain itself, so
+changing what a seed generates would damage existing worlds. `classicWorld.test.ts` guards the
+classic one.
 
 ## Current Architecture
 

@@ -410,6 +410,16 @@ export const drawBlock = (
     return;
   }
 
+  if (type === BlockType.TORCH) {
+    ctx.fillStyle = '#8B5A2B';
+    ctx.fillRect(x + size * 0.42, y + size * 0.4, size * 0.16, size * 0.6);
+    ctx.fillStyle = '#FF9800';
+    ctx.fillRect(x + size * 0.34, y + size * 0.16, size * 0.32, size * 0.28);
+    ctx.fillStyle = '#FFEB3B';
+    ctx.fillRect(x + size * 0.42, y + size * 0.24, size * 0.16, size * 0.2);
+    return;
+  }
+
   if (type === BlockType.CORAL) {
     ctx.fillStyle = BLOCK_COLORS[BlockType.CORAL];
     ctx.beginPath();
@@ -683,6 +693,15 @@ export const BlockIcon = ({
             className={`absolute left-1 top-1/2 -translate-y-1/2 w-2 h-2 ${isCooked ? 'bg-[#5D4037]' : 'bg-[#FFCDD2]'} rounded-full`}
           />
         </div>
+      </div>
+    );
+  }
+  if (type === BlockType.TORCH) {
+    return (
+      <div className={className}>
+        <div className="absolute bottom-0 left-[42%] h-[60%] w-[16%] bg-[#8B5A2B]" />
+        <div className="absolute left-[34%] top-[16%] h-[28%] w-[32%] bg-[#FF9800]" />
+        <div className="absolute left-[42%] top-[24%] h-[20%] w-[16%] bg-[#FFEB3B]" />
       </div>
     );
   }

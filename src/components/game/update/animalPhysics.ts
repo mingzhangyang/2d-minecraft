@@ -5,7 +5,7 @@ import { AnimalType, BlockType } from '../types';
 import type { Animal } from '../types';
 import type { CollisionChecker } from './updateContext';
 import type { AnimalIntent } from './animalBehavior';
-import { getSurfaceY } from '../world';
+import { getWorldSurfaceY } from '../world';
 import { resolveX, resolveY } from './collisionUtils';
 
 type SfxPlayer = (animal: Animal, priority?: 'ambient' | 'normal') => void;
@@ -49,7 +49,7 @@ export const applyAnimalPhysics = (
     animal.vy += (Math.random() - 0.5) * 0.5;
     if (animal.vy > 2) animal.vy = 2;
     if (animal.vy < -2) animal.vy = -2;
-    const surfaceY = getSurfaceY(Math.floor(animal.x / TILE_SIZE)) * TILE_SIZE;
+    const surfaceY = getWorldSurfaceY(state.world, Math.floor(animal.x / TILE_SIZE)) * TILE_SIZE;
     if (animal.y > surfaceY - BIRD_MIN_HEIGHT_ABOVE_SURFACE) animal.vy -= 0.5;
   } else if (
     animal.type === AnimalType.FISH || animal.type === AnimalType.ORCA ||
@@ -113,6 +113,8 @@ export const applyAnimalPhysics = (
         animal.type === AnimalType.LEOPARD || animal.type === AnimalType.JAGUAR || animal.type === AnimalType.BLACK_JAGUAR;
       if (isCat && targetX !== null && animal.vy === GRAVITY) {
         animal.vy = CAT_JUMP_VELOCITY; // Jump 5 blocks to clear obstacle while chasing
+      } else if (animal.type === AnimalType.ZOMBIE && targetX !== null) {
+        if (animal.vy === GRAVITY) animal.vy = JUMP_FORCE; // Climbs what the player can climb
       } else {
         animal.facing *= -1;
         if (Math.random() < 0.5 && animal.vy === GRAVITY) {

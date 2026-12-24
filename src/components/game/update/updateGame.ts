@@ -1,6 +1,6 @@
 import type { UpdateGameContext } from './updateContext';
 import { spawnCocoaCat } from './cocoaCat';
-import { updateAnimals, updateDroppedItems, spawnAnimals } from './updateAnimalSystem';
+import { updateAnimals, updateDroppedItems, spawnAnimals, spawnNightEnemies } from './updateAnimalSystem';
 import {
   advanceWorldState,
   playDamageSound,
@@ -39,6 +39,7 @@ export const updateGame = (context: UpdateGameContext) => {
   updatePlayerActions({ state, handleInteract });
   updateDroppedItems({ state, isIntersecting });
   spawnAnimals(state);
+  spawnNightEnemies(state);
   spawnCocoaCat(state);
   updateAnimals({ state, checkCollision, isIntersecting });
   updatePlayerState({ state, checkCollision });

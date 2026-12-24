@@ -88,6 +88,9 @@ export const checkCrafting = (
   // Fang Lance: fang above stick
   if (matchPattern(types, [[F], [S]])) return { type: BlockType.FANG_LANCE, count: 1 };
 
+  // Torches: coal above stick
+  if (matchPattern(types, [[BlockType.COAL], [S]])) return { type: BlockType.TORCH, count: 4 };
+
   // 2×2 stone → 4 bricks
   if (matchPattern(types, [[St, St], [St, St]])) return { type: BlockType.BRICKS, count: 4 };
 
@@ -165,6 +168,7 @@ export const getRequiredProgress = (
   }
 
   if (
+    type === BlockType.TORCH ||
     type === BlockType.TALL_GRASS ||
     type === BlockType.FLOWER_BUD ||
     type === BlockType.FLOWER_BLOOM

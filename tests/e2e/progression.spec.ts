@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { COCOA_ARMOUR_BLOCKS, COCOA_REWARD_BLOCKS, COCOA_TOOL_BLOCKS, TILE_SIZE } from '../../src/components/game/constants';
 import { BlockType } from '../../src/components/game/types';
 import { generateBaseColumnSync, getSurfaceY } from '../../src/components/game/world/generation';
-import { bagSlot, gridSlot, hotbarSlot, openGame, panel, readSave, tileCenter } from './helpers';
+import { bagSlot, craft, gridSlot, hotbarSlot, openGame, panel, readSave, tileCenter } from './helpers';
 
 const CANVAS = '.game-canvas';
 const goal = (page: Page) => page.locator('.game-goal');
@@ -39,18 +39,6 @@ async function digDownTo(page: Page, column: number, row: number) {
     if (feetRow >= row) return;
     await mine(page, column, feetRow + 1);
   }
-}
-
-/** Lays out one item per listed grid slot (0-8), takes the result and stores it. */
-async function craft(page: Page, layout: [BlockType, number[]][], result: BlockType) {
-  for (const [type, slots] of layout) {
-    await bagSlot(page, type).click();
-    for (const slot of slots) await gridSlot(page, slot).click({ button: 'right' });
-    // Whatever is left on the cursor goes back into the bag.
-    if (await page.locator('.fixed.pointer-events-none').isVisible()) await bagSlot(page, type).click();
-  }
-  await panel(page).locator('.h-20.w-20').click();
-  await bagSlot(page, result).click();
 }
 
 test('a new player starts with nothing, also after a reload', async ({ page }) => {

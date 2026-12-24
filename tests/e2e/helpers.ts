@@ -91,3 +91,15 @@ export const panel = (page: Page) => page.locator('.game-inventory-panel');
 export const bagSlot = (page: Page, type: BlockType) =>
   panel(page).locator('.grid-cols-4 > div').nth(INVENTORY_BLOCKS.indexOf(type));
 export const gridSlot = (page: Page, index: number) => panel(page).locator('.grid-cols-3 > div').nth(index);
+
+/** Lays out one item per listed grid slot (0-8), takes the result and stores it. */
+export async function craft(page: Page, layout: [BlockType, number[]][], result: BlockType) {
+  for (const [type, slots] of layout) {
+    await bagSlot(page, type).click();
+    for (const slot of slots) await gridSlot(page, slot).click({ button: 'right' });
+    // Whatever is left on the cursor goes back into the bag.
+    if (await page.locator('.fixed.pointer-events-none').isVisible()) await bagSlot(page, type).click();
+  }
+  await panel(page).locator('.h-20.w-20').click();
+  await bagSlot(page, result).click();
+}

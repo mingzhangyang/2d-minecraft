@@ -2,7 +2,8 @@ import { SPAWN_X, TILE_SIZE, WORLD_HEIGHT, WORLD_WIDTH } from '../constants';
 import { nextId } from '../ids';
 import { Animal, AnimalType, BlockType } from '../types';
 import { ANIMAL_DEFS } from '../animalDefinitions';
-import { getBiome, getSurfaceY, isInCocoaWorld } from './generation';
+import { isInCocoaWorld } from './generation';
+import { getWorldBiome, getWorldSurfaceY } from './store';
 
 export const getValidSpawnX = (
   type: AnimalType,
@@ -24,7 +25,7 @@ export const getValidSpawnX = (
 
     if (isInCocoaWorld(x * TILE_SIZE)) continue;
 
-    const biomeIndex = getBiome(x);
+    const biomeIndex = getWorldBiome(world, x);
     const def = ANIMAL_DEFS[type];
     if (!def.spawnBiomes.includes(biomeIndex)) continue;
 
@@ -33,7 +34,7 @@ export const getValidSpawnX = (
       type === AnimalType.STRIPED_SNAKE ||
       type === AnimalType.TIGER_SNAKE
     ) {
-      const testY = getSurfaceY(x) - 1;
+      const testY = getWorldSurfaceY(world, x) - 1;
       let hasTree = false;
       for (let y = 0; y <= testY; y++) {
         const block = world[x] && world[x][y];
@@ -86,7 +87,7 @@ export const spawnAnimals = (world: BlockType[][]): Animal[] => {
 
     if (x === null) continue;
 
-    const surfaceY = getSurfaceY(x);
+    const surfaceY = getWorldSurfaceY(world, x);
 
     const isWaterAnimal =
       type === AnimalType.FISH ||
