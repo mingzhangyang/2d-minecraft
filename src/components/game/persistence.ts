@@ -5,7 +5,7 @@
  * generating a second baseline world during every save.
  */
 import type { GameState, InventoryStack } from './runtime';
-import { hasFullCocoaArmor, withReturnedStacks } from './runtime';
+import { getMissingCocoaRewards, withReturnedStacks } from './runtime';
 import { createEmptyInventory } from './state';
 import { BlockType, Weather } from './types';
 import type { FurnaceData } from './types';
@@ -188,9 +188,9 @@ export const loadGame = (state: GameState): boolean => {
     state.tick = isCount(data.tick) ? data.tick : state.tick;
     state.timeOfDay = isCount(data.timeOfDay) ? data.timeOfDay : state.timeOfDay;
     state.weather = Object.values(Weather).find(weather => weather === data.weather) ?? state.weather;
-    // Dropped items are not saved, so armour left on the ground is gone after a
-    // reload. Let the Cocoa Cat return until the player actually owns the full set.
-    state.cocoaCatDefeated = data.cocoaCatDefeated === true && hasFullCocoaArmor(player);
+    // Dropped items are not saved, so rewards left on the ground are gone after a
+    // reload. Let the Cocoa Cat return until the player actually owns all of them.
+    state.cocoaCatDefeated = data.cocoaCatDefeated === true && getMissingCocoaRewards(player).length === 0;
     state.discoveredItems = readDiscoveredItems(data.discoveredItems, player.inventory);
     state.furnaces = readFurnaces(data.furnaces);
     state.invChanged = true;

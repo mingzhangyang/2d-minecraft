@@ -8,7 +8,6 @@ import {
   isReplaceableBlock,
 } from '../constants';
 import {
-  hasFullCocoaArmor,
   isCookedMeat,
   isRawMeat,
   isTamingFood,
@@ -187,29 +186,6 @@ export const handleInteract = (
           state.invChanged = true;
         }
 
-        // Cocoa Cat instant-kills the player unless wearing the full set
-        if (animal.type === AnimalType.COCOA_CAT) {
-          if (!hasFullCocoaArmor(state.player) || state.player.isFlying) {
-            state.player.health = 0;
-            if (hasItem && (
-              state.selectedBlock === BlockType.WOODEN_SWORD ||
-              state.selectedBlock === BlockType.FANG_LANCE ||
-              state.selectedBlock === BlockType.WOODEN_PICKAXE ||
-              state.selectedBlock === BlockType.STONE_PICKAXE ||
-              state.selectedBlock === BlockType.IRON_PICKAXE ||
-              state.selectedBlock === BlockType.GOLD_PICKAXE ||
-              state.selectedBlock === BlockType.DIAMOND_PICKAXE
-            )) {
-              state.player.inventory[state.selectedBlock]--;
-              if (state.player.inventory[state.selectedBlock] <= 0) {
-                state.player.inventory[state.selectedBlock] = 0;
-                state.player.durability[state.selectedBlock] = 0;
-              }
-              state.invChanged = true;
-            }
-          }
-        }
-
         animal.health -= damage;
         soundEngine.animalSound(animal.type, {
           priority: 'normal',
@@ -219,8 +195,11 @@ export const handleInteract = (
         });
         animal.hurtTime = 10;
         animal.aggro = true;
-        animal.vy = -3;
-        animal.vx = (animal.x + animal.width / 2 > playerCenterX ? 1 : -1) * 3;
+        // Knockback would lift the Cocoa Cat off the ground and cancel its pounces.
+        if (animal.type !== AnimalType.COCOA_CAT) {
+          animal.vy = -3;
+          animal.vx = (animal.x + animal.width / 2 > playerCenterX ? 1 : -1) * 3;
+        }
 
         // Alert nearby snakes when one is hit
         if (

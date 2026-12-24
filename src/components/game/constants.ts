@@ -104,7 +104,30 @@ export const PLACE_REPEAT_TICKS = 10;
 const clampHugeNumber = (value: number): number =>
   Number.isFinite(value) ? value : Number.MAX_VALUE;
 
-export const COCOA_CAT_HEALTH = clampHugeNumber(1e1000000);
+// Boss balance. The player has 10 health and an iron sword deals 7.
+/** About 29 hits with an iron sword or 40 with a wooden one, which lasts 60. */
+export const COCOA_CAT_HEALTH = 200;
+/** Four mistakes in a row are fatal for a player at full health. */
+export const COCOA_CAT_TOUCH_DAMAGE = 3;
+/** Ticks before the cat can hurt the player again. */
+export const COCOA_CAT_TOUCH_COOLDOWN = 60;
+/** Slower than the player (MOVE_SPEED), so there is always a way out. */
+export const COCOA_CAT_CHASE_SPEED = 2.5;
+/** Ticks the cat crouches, visibly, before it pounces. */
+export const COCOA_CAT_WINDUP_TICKS = 30;
+/** Ticks from one pounce to the next crouch. */
+export const COCOA_CAT_POUNCE_INTERVAL = 120;
+/** It pounces when the player's centre is within this horizontal distance of its own. */
+export const COCOA_CAT_POUNCE_RANGE = 260;
+export const COCOA_CAT_POUNCE_VELOCITY = -8;
+/** High leap, about six tiles, onto a player above it or over its own throne. */
+export const COCOA_CAT_HIGH_LEAP_VELOCITY = -13;
+export const COCOA_CAT_MAX_LEAP_SPEED = 6;
+/** It notices a player within this horizontal distance... */
+export const COCOA_CAT_SIGHT_RANGE = 700;
+/** ...and gives up on one beyond this. */
+export const COCOA_CAT_GIVE_UP_RANGE = 1500;
+
 export const COCOA_SWORD_DAMAGE = clampHugeNumber(1e3424);
 export const COCOA_HAMMER_BASE_DAMAGE = clampHugeNumber(1e456);
 export const COCOA_HAMMER_JUMP_BONUS_DAMAGE = 1e32;
@@ -117,6 +140,16 @@ export const COCOA_TOOL_BLOCKS: BlockType[] = [
   BlockType.COCOA_PICKAXE,
   BlockType.COCOA_SPEAR,
 ];
+
+export const COCOA_ARMOUR_BLOCKS: BlockType[] = [
+  BlockType.COCOA_HELMET,
+  BlockType.COCOA_CHESTPLATE,
+  BlockType.COCOA_LEGGINGS,
+  BlockType.COCOA_BOOTS,
+];
+
+/** Everything the Cocoa Cat drops. It is the only source of these items. */
+export const COCOA_REWARD_BLOCKS: BlockType[] = [...COCOA_ARMOUR_BLOCKS, ...COCOA_TOOL_BLOCKS];
 
 export const getToolReach = (selectedBlock: BlockType): number => {
   if (selectedBlock === BlockType.COCOA_SPEAR) return Number.POSITIVE_INFINITY;
@@ -354,10 +387,6 @@ export const SNAKE_LAUNCH_RANGE = 120;
 export const ANIMAL_MELEE_RANGE = 64;
 /** Alert radius — hitting a snake alerts all snakes within this distance. */
 export const SNAKE_ALERT_RADIUS = 400;
-/** Cocoa Cat begins attacking when the player gets within this horizontal distance. */
-export const COCOA_CAT_ATTACK_RANGE = 150;
-/** Tile row threshold — Cocoa Cat activates when the player is above this Y (in tiles). */
-export const COCOA_CAT_HEIGHT_THRESHOLD_TILES = 30;
 /** Max horizontal distance at which big cats trigger a pounce leap. */
 export const CAT_POUNCE_MAX_RANGE = 150;
 /** Min horizontal distance required to pounce (prevents re-pouncing at point-blank). */

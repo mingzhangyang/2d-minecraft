@@ -91,7 +91,7 @@ ctx.fillStyle = '#FFCCBC'; // Skin tone
 ctx.fillRect(6, -4, 10, 8);
 
 // Draw held item at the bottom of the arms
-if (state.selectedBlock !== BlockType.AIR && state.selectedBlock !== BlockType.DIRT && (state.player.inventory[state.selectedBlock] || 0) > 0) {
+if (state.selectedBlock !== BlockType.AIR && (state.player.inventory[state.selectedBlock] || 0) > 0) {
   ctx.translate(12, 4); // Move to end of arm, slightly down
   ctx.rotate(Math.PI / 4); // Rotate so it looks like it's being held forward
   // Draw the item

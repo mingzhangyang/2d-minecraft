@@ -92,7 +92,6 @@ describe('checkCrafting – weapons', () => {
   const P = BlockType.PLANKS;
   const S = BlockType.STICK;
   const F = BlockType.FANG;
-  const C = BlockType.COCOA_FUR;
 
   it('crafts a WOODEN_SWORD from planks–planks–stick column', () => {
     expect(checkCrafting(place([[P], [P], [S]]))).toEqual({
@@ -107,48 +106,21 @@ describe('checkCrafting – weapons', () => {
       count: 1,
     });
   });
-
-  it('crafts a COCOA_SWORD from cocoa fur–cocoa fur–stick column', () => {
-    expect(checkCrafting(place([[C], [C], [S]]))).toEqual({
-      type: BlockType.COCOA_SWORD,
-      count: 1,
-    });
-  });
-
-  it('crafts a COCOA_SPEAR from cocoa fur above two sticks', () => {
-    expect(checkCrafting(place([[C], [S], [S]]))).toEqual({
-      type: BlockType.COCOA_SPEAR,
-      count: 1,
-    });
-  });
 });
 
 describe('checkCrafting – cocoa tools', () => {
   const C = BlockType.COCOA_FUR;
   const S = BlockType.STICK;
 
-  it('crafts a COCOA_AXE', () => {
-    expect(checkCrafting(place([
-      [C, C],
-      [C, S],
-      [null, S],
-    ]))).toEqual({ type: BlockType.COCOA_AXE, count: 1 });
-  });
-
-  it('crafts a COCOA_HAMMER', () => {
-    expect(checkCrafting(place([
-      [C, C, C],
-      [null, S, null],
-      [S, S, S],
-    ]))).toEqual({ type: BlockType.COCOA_HAMMER, count: 1 });
-  });
-
-  it('crafts a COCOA_PICKAXE', () => {
-    expect(checkCrafting(place([
-      [C, C, C],
-      [null, S, null],
-      [null, S, null],
-    ]))).toEqual({ type: BlockType.COCOA_PICKAXE, count: 1 });
+  // Cocoa fur can be picked up at any portal, so these must stay boss rewards.
+  it.each([
+    ['COCOA_SWORD', [[C], [C], [S]]],
+    ['COCOA_SPEAR', [[C], [S], [S]]],
+    ['COCOA_AXE', [[C, C], [C, S], [null, S]]],
+    ['COCOA_HAMMER', [[C, C, C], [null, S, null], [S, S, S]]],
+    ['COCOA_PICKAXE', [[C, C, C], [null, S, null], [null, S, null]]],
+  ])('cannot craft a %s from cocoa fur', (_name, pattern) => {
+    expect(checkCrafting(place(pattern))).toBeNull();
   });
 });
 

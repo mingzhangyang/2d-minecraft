@@ -4,6 +4,7 @@ import { MAX_DURABILITY } from './game/constants';
 import { BlockType, FurnaceData } from './game/types';
 import { createEmptyInventory } from './game/state';
 import { GameOverlay } from './game/ui/GameOverlay';
+import type { Goal } from './game/goals';
 import type { GameState, HoveredSlot, InventoryStack } from './game/runtime';
 import { createInitialGameState, respawnPlayer, withReturnedStacks } from './game/runtime';
 import { useGameLoop } from './game/hooks/useGameLoop';
@@ -28,6 +29,7 @@ export default function Game() {
   const [discoveredItems, setDiscoveredItems] = useState<Record<number, boolean>>({});
   const [isDead, setIsDead] = useState(false);
   const [autoRespawn, setAutoRespawn] = useState(false);
+  const [goal, setGoal] = useState<Goal | null>(null);
   const [isInventoryOpen, setIsInventoryOpen] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const [showHotbar, setShowHotbar] = useState(true);
@@ -68,6 +70,7 @@ export default function Game() {
     setDiscoveredItems,
     setIsDead,
     setAutoRespawn,
+    setGoal,
   });
 
   // The shared client reads the latest React state; open/active sampling belongs
@@ -99,16 +102,6 @@ export default function Game() {
 
   useEffect(() => {
     gameState.current.selectedBlock = selectedBlock;
-  }, [selectedBlock]);
-
-  useEffect(() => {
-    const handleClearDirt = () => {
-      if (selectedBlock === BlockType.DIRT) {
-        setSelectedBlock(BlockType.AIR);
-      }
-    };
-    window.addEventListener('clearDirt', handleClearDirt);
-    return () => window.removeEventListener('clearDirt', handleClearDirt);
   }, [selectedBlock]);
 
   useEffect(() => {
@@ -266,6 +259,7 @@ export default function Game() {
         cursorItem={cursorItem}
         mousePos={mousePos}
         stats={stats}
+        goal={goal}
         inventory={inventory}
         durability={durability}
         discoveredItems={discoveredItems}

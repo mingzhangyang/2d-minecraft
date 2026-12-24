@@ -3,12 +3,8 @@ import type { Page } from '@playwright/test';
 import { INVENTORY_BLOCKS, TILE_SIZE } from '../../src/components/game/constants';
 import { BlockType } from '../../src/components/game/types';
 import { getSurfaceY } from '../../src/components/game/world/generation';
-import { hotbarSlot, openGame, readSave, SPAWN, tileCenter, toScreen } from './helpers';
+import { bagSlot, gridSlot, hotbarSlot, openGame, panel, readSave, SPAWN, tileCenter, toScreen } from './helpers';
 
-const panel = (page: Page) => page.locator('.game-inventory-panel');
-const bagSlot = (page: Page, type: BlockType) =>
-  panel(page).locator('.grid-cols-4 > div').nth(INVENTORY_BLOCKS.indexOf(type));
-const gridSlot = (page: Page, index: number) => panel(page).locator('.grid-cols-3 > div').nth(index);
 const cursorStack = (page: Page) => page.locator('.fixed.pointer-events-none');
 
 for (const width of [1280, 1920]) {
@@ -89,10 +85,11 @@ test('a smelted ingot can be stored and used for crafting', async ({ page }) => 
   await expect(gridSlot(page, 0)).toHaveText('2');
 });
 
-test('killing the Cocoa Cat counts even though it takes the player down too', async ({ page }) => {
+test('Cocoa tools kept from an older save still work and killing the Cocoa Cat costs nothing', async ({ page }) => {
   await page.setViewportSize({ width: 2560, height: 900 });
   const portalX = 1000;
   await openGame(page, {
+    items: { [BlockType.COCOA_SPEAR]: 1 },
     // Step out of the portal into the castle; bridge the gap at its first doorway.
     player: { x: portalX * TILE_SIZE, y: (getSurfaceY(portalX) - 4) * TILE_SIZE },
     worldDeltas: [[90030, 32, BlockType.OBSIDIAN]],
@@ -106,21 +103,13 @@ test('killing the Cocoa Cat counts even though it takes the player down too', as
   await page.keyboard.up('d');
   await page.waitForTimeout(200);
 
-  // The cat paces around its throne, so keep sweeping the spear across it.
-  const died = page.getByText('You Died!');
-  const position = await player();
-  await expect(async () => {
-    for (let dx = -400; dx <= 400; dx += 80) {
-      if (await died.isVisible()) return;
-      const target = toScreen(page, position, throneX + dx, 28 * TILE_SIZE);
-      await page.mouse.click(target.x, target.y);
-      await page.waitForTimeout(50);
-    }
-    expect(await died.isVisible()).toBe(true);
-  }).toPass({ timeout: 10_000 });
+  // The cat rests on top of its throne until someone comes close.
+  const target = toScreen(page, await player(), throneX, 24 * TILE_SIZE);
+  await page.mouse.click(target.x, target.y);
 
-  await page.getByRole('button', { name: 'Respawn' }).click();
   await expect.poll(async () => (await readSave(page)).cocoaCatDefeated).toBe(true);
+  expect((await player()).health).toBe(10);
+  await expect(page.getByText('You Died!')).toBeHidden();
 });
 
 // 80 ms is an ordinary click; 600 ms is long enough to trigger the placement repeat.
@@ -253,7 +242,8 @@ test('a save without an inventory opens instead of a blank page', async ({ page 
     save.player = {};
   });
   await expect(page.locator('canvas')).toBeVisible();
-  await expect(hotbarSlot(page, BlockType.COCOA_PICKAXE)).toHaveText('1');
+  await expect(page.getByText('Goal 1/5')).toBeVisible();
+  await expect(page.locator('.game-hotbar button')).toHaveCount(0);
 });
 
 for (const hz of [30, 144]) {

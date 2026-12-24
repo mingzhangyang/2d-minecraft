@@ -96,6 +96,7 @@ export const rewindOrSaveHistory = (state: GameState) => {
 
         state.tick = snap.tick;
         state.timeOfDay = snap.timeOfDay;
+        state.cocoaCatDefeated = snap.cocoaCatDefeated;
         state.camera = { ...snap.camera };
       }
     }
@@ -125,6 +126,7 @@ export const rewindOrSaveHistory = (state: GameState) => {
       .map(i => ({ ...i })),
     tick: state.tick,
     timeOfDay: state.timeOfDay,
+    cocoaCatDefeated: state.cocoaCatDefeated,
     camera: { ...state.camera },
   };
   historyBuffer.head = (historyBuffer.head + 1) % historyBuffer.capacity;
@@ -147,16 +149,6 @@ export const syncDeathState = (state: GameState) => {
     }
   } else if (state.isDead) {
     state.isDead = false;
-  }
-};
-
-export const clearForcedDirt = (state: GameState) => {
-  if (state.player.inventory[BlockType.DIRT] > 0) {
-    state.player.inventory[BlockType.DIRT] = 0;
-    state.invChanged = true;
-    if (state.selectedBlock === BlockType.DIRT) {
-      window.dispatchEvent(new CustomEvent('clearDirt'));
-    }
   }
 };
 

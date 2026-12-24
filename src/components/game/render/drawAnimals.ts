@@ -413,6 +413,21 @@ const drawBigCat: AnimalDrawFn = (ctx, animal) => {
   ctx.lineWidth = 1;
 };
 
+/** Health bar, plus a warning mark while the boss crouches to pounce. */
+const drawBossStatus = (ctx: CanvasRenderingContext2D, animal: Animal) => {
+  const barY = animal.y - 44;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+  ctx.fillRect(animal.x - 2, barY - 2, animal.width + 4, 12);
+  ctx.fillStyle = '#E53935';
+  ctx.fillRect(animal.x, barY, animal.width * Math.max(0, animal.health / animal.maxHealth), 8);
+  if (animal.state === 'attacking') {
+    ctx.fillStyle = '#FFEB3B';
+    ctx.font = 'bold 40px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('!', animal.x + animal.width / 2, barY - 10);
+  }
+};
+
 const drawByType: Record<AnimalType, AnimalDrawFn> = {
   [AnimalType.PIG]: drawPig,
   [AnimalType.COW]: drawCow,
@@ -438,6 +453,7 @@ export const drawAnimals = ({ ctx, state }: DrawAnimalsParams) => {
     applyAttackAnimation(ctx, animal);
     drawStatusTint(ctx, animal);
     drawByType[animal.type](ctx, animal);
+    if (animal.type === AnimalType.COCOA_CAT && animal.aggro) drawBossStatus(ctx, animal);
 
     ctx.restore();
   }

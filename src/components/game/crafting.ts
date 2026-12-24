@@ -1,21 +1,11 @@
 import { BlockType } from './types';
-import { COCOA_TOOL_BLOCKS, isTreeBlock, MAX_DURABILITY } from './constants';
+import { COCOA_REWARD_BLOCKS, isTreeBlock, MAX_DURABILITY } from './constants';
 
 type CraftingSlot = { type: BlockType; count: number } | null;
 
 export const getMaxStack = (type: BlockType): number => {
   if (MAX_DURABILITY[type] !== undefined) return 1;
-  if (COCOA_TOOL_BLOCKS.includes(type)) return 1;
-  if (
-    [
-      BlockType.COCOA_HELMET,
-      BlockType.COCOA_CHESTPLATE,
-      BlockType.COCOA_LEGGINGS,
-      BlockType.COCOA_BOOTS,
-    ].includes(type)
-  ) {
-    return 1;
-  }
+  if (COCOA_REWARD_BLOCKS.includes(type)) return 1;
   return 64;
 };
 
@@ -80,7 +70,6 @@ export const checkCrafting = (
   const I  = BlockType.IRON_INGOT;
   const G  = BlockType.GOLD_INGOT;
   const Di = BlockType.DIAMOND;
-  const C  = BlockType.COCOA_FUR;
   const _  = null; // empty slot
 
   // Any log → 4 planks
@@ -98,25 +87,6 @@ export const checkCrafting = (
 
   // Fang Lance: fang above stick
   if (matchPattern(types, [[F], [S]])) return { type: BlockType.FANG_LANCE, count: 1 };
-
-  // Cocoa tools
-  if (matchPattern(types, [[C], [C], [S]])) return { type: BlockType.COCOA_SWORD, count: 1 };
-  if (matchPattern(types, [[C], [S], [S]])) return { type: BlockType.COCOA_SPEAR, count: 1 };
-  if (matchPattern(types, [
-    [C, C],
-    [C, S],
-    [ _, S],
-  ])) return { type: BlockType.COCOA_AXE, count: 1 };
-  if (matchPattern(types, [
-    [C, C, C],
-    [ _, S, _],
-    [S, S, S],
-  ])) return { type: BlockType.COCOA_HAMMER, count: 1 };
-  if (matchPattern(types, [
-    [C, C, C],
-    [ _, S, _],
-    [ _, S, _],
-  ])) return { type: BlockType.COCOA_PICKAXE, count: 1 };
 
   // 2×2 stone → 4 bricks
   if (matchPattern(types, [[St, St], [St, St]])) return { type: BlockType.BRICKS, count: 4 };

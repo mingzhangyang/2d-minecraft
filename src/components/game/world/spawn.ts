@@ -2,7 +2,7 @@ import { SPAWN_X, TILE_SIZE, WORLD_HEIGHT, WORLD_WIDTH } from '../constants';
 import { nextId } from '../ids';
 import { Animal, AnimalType, BlockType } from '../types';
 import { ANIMAL_DEFS } from '../animalDefinitions';
-import { getBiome, getSurfaceY } from './generation';
+import { getBiome, getSurfaceY, isInCocoaWorld } from './generation';
 
 export const getValidSpawnX = (
   type: AnimalType,
@@ -22,7 +22,7 @@ export const getValidSpawnX = (
       x = Math.floor(Math.random() * WORLD_WIDTH);
     }
 
-    if (x >= 89000 && type !== AnimalType.COCOA_CAT) continue;
+    if (isInCocoaWorld(x * TILE_SIZE)) continue;
 
     const biomeIndex = getBiome(x);
     const def = ANIMAL_DEFS[type];

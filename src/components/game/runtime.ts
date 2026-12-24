@@ -1,4 +1,4 @@
-import { COCOA_TOOL_BLOCKS, MAX_DURABILITY, SPAWN_X, TILE_SIZE } from './constants';
+import { COCOA_ARMOUR_BLOCKS, COCOA_REWARD_BLOCKS, MAX_DURABILITY, SPAWN_X, TILE_SIZE } from './constants';
 import { createEmptyInventory } from './state';
 import {
   Animal,
@@ -30,6 +30,7 @@ export type GameHistoryEntry = {
   allItemIds: number[];
   tick: number;
   timeOfDay: number;
+  cocoaCatDefeated: boolean;
   camera: Camera;
 };
 
@@ -117,20 +118,6 @@ export const getFuelTicks = (fuelType: BlockType) => {
 export const isValidFurnaceInput = (block: BlockType) => getSmeltResult(block) !== null;
 export const isValidFurnaceFuel = (block: BlockType) => getFuelTicks(block) > 0;
 
-export const grantCocoaStarterKit = (
-  player: Player,
-  discoveredItems?: Record<number, boolean>,
-): void => {
-  for (const tool of COCOA_TOOL_BLOCKS) {
-    if ((player.inventory[tool] ?? 0) < 1) {
-      player.inventory[tool] = 1;
-    }
-    if (discoveredItems) {
-      discoveredItems[tool] = true;
-    }
-  }
-};
-
 /** Returns a copy of `inventory` with the given stacks (cursor, crafting grid) put back. */
 export const withReturnedStacks = (
   inventory: Record<number, number>,
@@ -143,41 +130,38 @@ export const withReturnedStacks = (
   return result;
 };
 
-export const createInitialPlayer = (): Player => {
-  const player: Player = {
-    inventory: createEmptyInventory(),
-    x: SPAWN_X * TILE_SIZE,
-    y: (getSurfaceY(SPAWN_X) - 2) * TILE_SIZE,
-    vx: 0,
-    vy: 0,
-    width: 24,
-    height: 48,
-    grounded: false,
-    health: 10,
-    maxHealth: 10,
-    hunger: 10,
-    maxHunger: 10,
-    exhaustion: 0,
-    fallStartY: undefined,
-    hurtTime: 0,
-    poisonTimer: 0,
-    poisonTick: 0,
-    isFlying: false,
-    breath: 600,
-    maxBreath: 600,
-    attackTimer: 0,
-    durability: { ...MAX_DURABILITY },
-  };
-  grantCocoaStarterKit(player);
-  return player;
-};
+export const createInitialPlayer = (): Player => ({
+  inventory: createEmptyInventory(),
+  x: SPAWN_X * TILE_SIZE,
+  y: (getSurfaceY(SPAWN_X) - 2) * TILE_SIZE,
+  vx: 0,
+  vy: 0,
+  width: 24,
+  height: 48,
+  grounded: false,
+  health: 10,
+  maxHealth: 10,
+  hunger: 10,
+  maxHunger: 10,
+  exhaustion: 0,
+  fallStartY: undefined,
+  hurtTime: 0,
+  poisonTimer: 0,
+  poisonTick: 0,
+  isFlying: false,
+  breath: 600,
+  maxBreath: 600,
+  attackTimer: 0,
+  durability: { ...MAX_DURABILITY },
+});
 
 /** Returns true when the player has a full set of Cocoa Cat armour equipped. */
 export const hasFullCocoaArmor = (player: Player): boolean =>
-  (player.inventory[BlockType.COCOA_HELMET]     ?? 0) > 0 &&
-  (player.inventory[BlockType.COCOA_CHESTPLATE] ?? 0) > 0 &&
-  (player.inventory[BlockType.COCOA_LEGGINGS]   ?? 0) > 0 &&
-  (player.inventory[BlockType.COCOA_BOOTS]      ?? 0) > 0;
+  COCOA_ARMOUR_BLOCKS.every(piece => (player.inventory[piece] ?? 0) > 0);
+
+/** The Cocoa Cat's rewards that the player does not own yet. */
+export const getMissingCocoaRewards = (player: Player): BlockType[] =>
+  COCOA_REWARD_BLOCKS.filter(reward => !((player.inventory[reward] ?? 0) > 0));
 
 export const clonePlayer = (player: Player): Player => ({
   ...player,
@@ -187,9 +171,6 @@ export const clonePlayer = (player: Player): Player => ({
 
 export const createInitialGameState = (): GameState => {
   const world = generateWorld();
-  const discoveredItems: Record<number, boolean> = {};
-  const player = createInitialPlayer();
-  grantCocoaStarterKit(player, discoveredItems);
 
   return {
     tick: 0,
@@ -201,17 +182,17 @@ export const createInitialGameState = (): GameState => {
     weather: Weather.CLEAR,
     weatherTimer: 3600,
     invChanged: true,
-    selectedBlock: BlockType.AIR,
+    selectedBlock: BlockType.DIRT,
     actionCooldown: 0,
     world,
     mining: { x: -1, y: -1, progress: 0 },
     droppedItems: [],
     animals: spawnAnimals(world),
     furnaces: {},
-    discoveredItems,
+    discoveredItems: {},
     history: [],
     cocoaCatDefeated: false,
-    player,
+    player: createInitialPlayer(),
     camera: {
       x: 0,
       y: 0,
