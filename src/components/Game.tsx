@@ -36,6 +36,12 @@ export default function Game() {
   const [cursorItem, setCursorItem] = useState<InventoryStack | null>(null);
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const hoveredSlotRef = useRef<HoveredSlot | null>(null);
+  // Items on the cursor or in the grid have already left the player's inventory.
+  // These mirrors let closing the inventory return them in one synchronous step.
+  const craftingGridRef = useRef(craftingGrid);
+  craftingGridRef.current = craftingGrid;
+  const cursorItemRef = useRef(cursorItem);
+  cursorItemRef.current = cursorItem;
   const gameStateRef = useRef<GameState | null>(null);
 
   if (gameStateRef.current === null) {
@@ -106,21 +112,20 @@ export default function Game() {
     const handleClose = () => {
       setOpenFurnaceId(null);
       setFurnaceUI(null);
-      setInventory(prev => {
-        const newInv = { ...prev };
-        setCursorItem(cursor => {
-          if (cursor) newInv[cursor.type] = (newInv[cursor.type] || 0) + cursor.count;
-          return null;
-        });
-        setCraftingGrid(grid => {
-          grid.forEach(slot => {
-            if (slot) newInv[slot.type] = (newInv[slot.type] || 0) + slot.count;
-          });
-          return Array(9).fill(null);
-        });
-        gameState.current.player.inventory = { ...newInv };
-        return newInv;
-      });
+
+      const returned = [cursorItemRef.current, ...craftingGridRef.current];
+      // Clear the mirrors now so a second close before the next render is a no-op.
+      cursorItemRef.current = null;
+      craftingGridRef.current = Array(9).fill(null);
+
+      const newInv = { ...gameState.current.player.inventory };
+      for (const stack of returned) {
+        if (stack) newInv[stack.type] = (newInv[stack.type] || 0) + stack.count;
+      }
+      gameState.current.player.inventory = newInv;
+      setInventory({ ...newInv });
+      setCursorItem(null);
+      setCraftingGrid(craftingGridRef.current);
     };
     
     const handleForceClose = () => {
@@ -225,6 +230,7 @@ export default function Game() {
     const fresh = createInitialGameState();
     Object.assign(state, fresh);
     setIsDead(false);
+    setIsInventoryOpen(false);
     setInventory({ ...fresh.player.inventory });
     setDurability({ ...fresh.player.durability });
     setDiscoveredItems({ ...fresh.discoveredItems });

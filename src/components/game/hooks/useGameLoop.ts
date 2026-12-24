@@ -15,6 +15,7 @@ import { saveGame, loadGame } from '../persistence';
 import { disposeWorldStreaming } from '../world';
 import { areDebugControlsEnabled, DEBUG_FORCE_DEATH_KEY, isDebugShortcutModifier } from '../debugShortcuts';
 import { releaseHeldGameInput, shouldAdvanceGame } from './gameLoopPause';
+import { createFixedTimestep } from './fixedTimestep';
 
 type SetState<T> = Dispatch<SetStateAction<T>>;
 type GameStats = { health: number; hunger: number; daysPlayed: number };
@@ -68,7 +69,8 @@ export const useGameLoop = ({
     if (!ctx) return;
 
     let animationFrameId: number;
-    let frameCount = 0;
+    let stepCount = 0;
+    const takeSteps = createFixedTimestep(performance.now());
     let wasPaused = false;
     let showDebug = false;
     let fpsFrameCount = 0;
@@ -102,6 +104,16 @@ export const useGameLoop = ({
     // Save on page unload
     const handleBeforeUnload = () => saveGame(state);
     window.addEventListener('beforeunload', handleBeforeUnload);
+
+    // React may run state updaters late or twice, so items are returned here,
+    // outside any updater.
+    const setInventoryOpen = (open: boolean) => {
+      if (state.isInventoryOpen && !open) {
+        window.dispatchEvent(new CustomEvent('closeInventory'));
+      }
+      state.isInventoryOpen = open;
+      setIsInventoryOpen(open);
+    };
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (pausedRef.current) return;
@@ -140,20 +152,9 @@ export const useGameLoop = ({
         showDebug = !showDebug;
       }
       if (e.code === 'KeyI' || e.code === 'KeyE' || e.key.toLowerCase() === 'i' || e.key.toLowerCase() === 'e') {
-        setIsInventoryOpen(prev => {
-          if (prev) {
-            window.dispatchEvent(new CustomEvent('closeInventory'));
-          }
-          return !prev;
-        });
+        setInventoryOpen(!state.isInventoryOpen);
       } else if (e.code === 'Escape' || e.key === 'Escape') {
-        setIsInventoryOpen(prev => {
-          if (prev) {
-            window.dispatchEvent(new CustomEvent('closeInventory'));
-            return false;
-          }
-          return prev;
-        });
+        setInventoryOpen(false);
       }
     };
 
@@ -244,27 +245,31 @@ export const useGameLoop = ({
     const draw = () => {
       drawGame({ canvas, ctx, state });
     };
-    const loop = () => {
+    const loop = (now: number) => {
       const paused = pausedRef.current;
       if (paused && !wasPaused) releaseHeldGameInput(state);
       wasPaused = paused;
-      frameCount++;
       const isSlowMo =
         debugControlsEnabled &&
         state.keys['KeyV'] &&
         (state.keys['AltLeft'] || state.keys['AltRight']) &&
         (state.keys['ShiftLeft'] || state.keys['ShiftRight']);
       
-      // Update at full speed normally, or 1/4 speed if holding V
-      if (shouldAdvanceGame(paused, isSlowMo, frameCount)) {
-        update();
+      // Run the simulation at a fixed rate, however often the display refreshes.
+      // Slow motion advances only every fourth step.
+      let statsDue = false;
+      for (let steps = takeSteps(now); steps > 0; steps--) {
+        stepCount++;
+        if (shouldAdvanceGame(paused, isSlowMo, stepCount)) {
+          update();
+        }
+        if (state.tick % 5 === 0) statsDue = true;
       }
       
       draw();
 
       // FPS tracking
       fpsFrameCount++;
-      const now = performance.now();
       if (now - lastFpsTime >= 500) {
         currentFps = Math.round(fpsFrameCount * 1000 / (now - lastFpsTime));
         fpsFrameCount = 0;
@@ -298,7 +303,7 @@ export const useGameLoop = ({
         }
       }
       
-      if (state.tick % 5 === 0) {
+      if (statsDue) {
         setStats(prev => {
           const daysPlayed = Math.floor(state.tick / 7200);
           if (prev.health !== state.player.health || prev.hunger !== state.player.hunger || prev.daysPlayed !== daysPlayed) {
@@ -337,7 +342,7 @@ export const useGameLoop = ({
       animationFrameId = requestAnimationFrame(loop);
     };
 
-    loop();
+    loop(performance.now());
 
     return () => {
       disposeWorldStreaming(state.world);

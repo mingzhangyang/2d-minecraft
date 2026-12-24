@@ -5,6 +5,7 @@
  * generating a second baseline world during every save.
  */
 import type { GameState } from './runtime';
+import { hasFullCocoaArmor } from './runtime';
 import { disposeWorldStreaming, generateWorld, getDirtyWorldEdits } from './world';
 import { WORLD_HEIGHT, WORLD_WIDTH } from './constants';
 
@@ -107,7 +108,9 @@ export const loadGame = (state: GameState): boolean => {
     state.tick = data.tick;
     state.timeOfDay = data.timeOfDay;
     state.weather = data.weather as typeof state.weather;
-    state.cocoaCatDefeated = data.cocoaCatDefeated;
+    // Dropped items are not saved, so armour left on the ground is gone after a
+    // reload. Let the Cocoa Cat return until the player actually owns the full set.
+    state.cocoaCatDefeated = data.cocoaCatDefeated && hasFullCocoaArmor(state.player);
     state.discoveredItems = data.discoveredItems;
     state.furnaces = data.furnaces as typeof state.furnaces;
     state.invChanged = true;

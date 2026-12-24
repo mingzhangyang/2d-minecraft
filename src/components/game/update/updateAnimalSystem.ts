@@ -360,15 +360,17 @@ export const updateAnimals = ({
   for (let i = state.animals.length - 1; i >= 0; i--) {
     const animal = state.animals[i];
 
-    if (Math.abs(animal.x - player.x) > ANIMAL_DESPAWN_DISTANCE) {
+    // Resolve deaths before despawning: striking the Cocoa Cat without full armour
+    // also kills the player, who then respawns far beyond the despawn distance.
+    if (animal.health <= 0) {
       animalGrid.remove(animal);
+      handleAnimalDeath(animal, state);
       state.animals.splice(i, 1);
       continue;
     }
 
-    if (animal.health <= 0) {
+    if (Math.abs(animal.x - player.x) > ANIMAL_DESPAWN_DISTANCE) {
       animalGrid.remove(animal);
-      handleAnimalDeath(animal, state);
       state.animals.splice(i, 1);
       continue;
     }

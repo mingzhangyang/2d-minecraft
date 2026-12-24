@@ -46,6 +46,15 @@ body {
   touch-action: none;
 }
 
+/* The hotbar holds every item type, which is wider than most desktop screens.
+   Wrap it so each slot stays inside the viewport and clickable. */
+.game-hotbar {
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
 @media (pointer: coarse) {
   /* The keyboard-only help panel otherwise covers most of a phone screen. */
   .game-desktop-controls {
@@ -54,6 +63,9 @@ body {
 
   .game-hotbar {
     bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+    /* Touch screens swipe a single row instead of wrapping. */
+    flex-wrap: nowrap;
+    justify-content: flex-start;
     max-width: calc(100vw - 2rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
     overflow-x: auto;
     overscroll-behavior-x: contain;
