@@ -10,6 +10,8 @@ type SaveOptions = {
   items?: Partial<Record<BlockType, number>>;
   discovered?: BlockType[];
   player?: { x: number; y: number };
+  health?: number;
+  hunger?: number;
   furnaces?: Record<string, unknown>;
   worldDeltas?: Array<[number, number, BlockType]>;
 };
@@ -34,8 +36,8 @@ export async function openGame(page: Page, options: SaveOptions = {}) {
     furnaces: options.furnaces ?? {},
     player: {
       ...(options.player ?? SPAWN),
-      health: 10, maxHealth: 10,
-      hunger: 10, maxHunger: 10,
+      health: options.health ?? 10, maxHealth: 10,
+      hunger: options.hunger ?? 10, maxHunger: 10,
       exhaustion: 0,
       poisonTimer: 0, poisonTick: 0,
       isFlying: false,

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import { soundEngine } from '../../../utils/SoundEngine';
-import { MAX_DURABILITY, TILE_SIZE, WORLD_HEIGHT, WORLD_WIDTH } from '../constants';
+import { MAX_DURABILITY, PLACE_REPEAT_TICKS, TILE_SIZE, WORLD_HEIGHT, WORLD_WIDTH } from '../constants';
 import { AnimalType, BlockType } from '../types';
 import type { FurnaceData } from '../types';
 import { drawGame } from '../render/drawGame';
@@ -182,7 +182,8 @@ export const useGameLoop = ({
       if (isLeftClick) state.mouse.leftDown = true;
       if (isRightClick) {
         state.mouse.rightDown = true;
-        state.actionCooldown = 0;
+        // The click acts right away below; the held-button repeat waits its turn.
+        state.actionCooldown = PLACE_REPEAT_TICKS;
       }
 
       handleInteract(isRightClick ? 2 : 0);

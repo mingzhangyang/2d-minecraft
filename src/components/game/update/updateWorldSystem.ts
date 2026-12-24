@@ -26,6 +26,11 @@ const getHistoryBuf = () => {
   return historyBuffer.buf;
 };
 
+/** Forgets all rewind snapshots, so a new game cannot rewind into the previous one. */
+export const clearRewindHistory = () => {
+  historyBuffer.buf = null;
+};
+
 // Keep a generous margin beyond the viewport so nearby animal simulation and
 // interaction checks do not immediately regenerate evicted columns.
 const WORLD_STREAM_KEEP_BUFFER_TILES = 256;

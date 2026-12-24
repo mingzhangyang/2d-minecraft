@@ -6,6 +6,7 @@ import {
   JUMP_FORCE,
   MAX_DURABILITY,
   MOVE_SPEED,
+  PLACE_REPEAT_TICKS,
   SPAWN_X,
   TILE_SIZE,
   WORLD_HEIGHT,
@@ -54,7 +55,7 @@ if (state.actionCooldown > 0) state.actionCooldown--;
 // Continuous placement
 if (state.mouse.rightDown && state.actionCooldown === 0) {
   handleInteract(2);
-  state.actionCooldown = 10; // Cooldown between placements
+  state.actionCooldown = PLACE_REPEAT_TICKS;
 }
 
 // Mining logic
@@ -338,8 +339,10 @@ if (player.isFlying) {
     }
   }
 
-  // Track fall start
-  if (!player.grounded && player.vy > 0 && player.fallStartY === undefined) {
+  // Track fall start. Water breaks a fall, so sinking never counts towards one.
+  if (inWater) {
+    player.fallStartY = undefined;
+  } else if (!player.grounded && player.vy > 0 && player.fallStartY === undefined) {
     player.fallStartY = player.y;
   } else if (player.vy < 0) {
     player.fallStartY = undefined;

@@ -123,6 +123,81 @@ test('killing the Cocoa Cat counts even though it takes the player down too', as
   await expect.poll(async () => (await readSave(page)).cocoaCatDefeated).toBe(true);
 });
 
+// 80 ms is an ordinary click; 600 ms is long enough to trigger the placement repeat.
+for (const pressMs of [80, 600]) {
+  test(`one ${pressMs} ms right click eats one apple and places none`, async ({ page }) => {
+    await openGame(page, { items: { [BlockType.APPLE]: 5 }, hunger: 9 });
+    await hotbarSlot(page, BlockType.APPLE).click();
+
+    const target = tileCenter(page, SPAWN, 48, 28);
+    await page.mouse.click(target.x, target.y, { button: 'right', delay: pressMs });
+
+    const save = await readSave(page);
+    expect(save.player.inventory[BlockType.APPLE]).toBe(4);
+    expect(save.player.hunger).toBe(10);
+    expect(save.worldDeltas).toEqual([]);
+  });
+
+  test(`one ${pressMs} ms right click places a furnace without opening it`, async ({ page }) => {
+    await openGame(page, { items: { [BlockType.FURNACE]: 1 } });
+    await hotbarSlot(page, BlockType.FURNACE).click();
+
+    const target = tileCenter(page, SPAWN, 48, 28);
+    await page.mouse.click(target.x, target.y, { button: 'right', delay: pressMs });
+    expect((await readSave(page)).worldDeltas).toEqual([[48, 28, BlockType.FURNACE]]);
+    await expect(panel(page)).toBeHidden();
+
+    await page.mouse.click(target.x, target.y, { button: 'right' });
+    await expect(page.getByRole('heading', { name: 'Furnace' })).toBeVisible();
+  });
+}
+
+test('holding right click still places a row of blocks', async ({ page }) => {
+  await openGame(page, { items: { [BlockType.BRICKS]: 10 } });
+  await hotbarSlot(page, BlockType.BRICKS).click();
+
+  const cells = [47, 48, 49].map(x => tileCenter(page, SPAWN, x, 27));
+  await page.mouse.move(cells[0].x, cells[0].y);
+  await page.mouse.down({ button: 'right' });
+  for (const cell of cells) {
+    await page.mouse.move(cell.x, cell.y);
+    await page.waitForTimeout(300);
+  }
+  await page.mouse.up({ button: 'right' });
+
+  const save = await readSave(page);
+  expect(save.worldDeltas).toEqual([47, 48, 49].map(x => [x, 27, BlockType.BRICKS]));
+  expect(save.player.inventory[BlockType.BRICKS]).toBe(7);
+});
+
+test('sinking to the bottom of the sea does not hurt', async ({ page }) => {
+  // Column 360 is twelve tiles of water; start just above the surface.
+  const x = 360 * TILE_SIZE + 4;
+  await openGame(page, { player: { x, y: 31 * TILE_SIZE } });
+
+  const depth = async () => (await readSave(page)).player.y / TILE_SIZE;
+  await expect.poll(depth, { timeout: 8_000 }).toBeGreaterThan(42);
+  await page.waitForTimeout(200);
+  expect((await readSave(page)).player.health).toBe(10);
+});
+
+test('a new game keeps nothing from the previous one', async ({ page }) => {
+  await openGame(page, { items: { [BlockType.DIAMOND]: 50 }, health: 0 });
+  await page.waitForTimeout(500);
+  await page.getByRole('button', { name: 'New Game' }).click();
+  await expect(page.getByText('You Died!')).toBeHidden();
+  await page.waitForTimeout(500);
+  expect.soft(page.workers().length).toBe(1);
+
+  await page.keyboard.down('g');
+  await page.waitForTimeout(500);
+  await page.keyboard.up('g');
+  await page.waitForTimeout(100);
+  const { player } = await readSave(page);
+  expect(player.inventory[BlockType.DIAMOND]).toBe(0);
+  expect(player.health).toBe(10);
+});
+
 for (const hz of [30, 144]) {
   test(`the game runs at 60 ticks per second on a ${hz} Hz display`, async ({ page }) => {
     await page.addInitScript(rate => {

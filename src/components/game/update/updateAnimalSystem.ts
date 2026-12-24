@@ -32,6 +32,12 @@ import { applyAnimalCombat } from './animalCombat';
 const animalGrid = new SpatialHash<Animal>();
 let animalGridSeeded = false;
 
+/** Forgets every tracked animal; the next update seeds the hash from the new world. */
+export const clearAnimalGrid = () => {
+  animalGrid.clear();
+  animalGridSeeded = false;
+};
+
 export const updateDroppedItems = ({
   state,
   isIntersecting,

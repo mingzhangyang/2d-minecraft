@@ -56,6 +56,8 @@ export const GRAVITY = 0.4;
 export const JUMP_FORCE = -8;
 export const MOVE_SPEED = 4;
 export const REACH = TILE_SIZE * 5;
+/** Ticks between placements while the place button is held. */
+export const PLACE_REPEAT_TICKS = 10;
 const clampHugeNumber = (value: number): number =>
   Number.isFinite(value) ? value : Number.MAX_VALUE;
 

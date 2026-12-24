@@ -11,6 +11,7 @@ import { useLandscapeMode } from './game/hooks/useLandscapeMode';
 import { usePortraitDialogFocus } from './game/hooks/usePortraitDialogFocus';
 import { useInventoryInteractions } from './game/hooks/useInventoryInteractions';
 import { deleteSave } from './game/persistence';
+import { startNewGame } from './game/newGame';
 import { initAnalytics, track } from '../utils/analytics';
 
 export default function Game() {
@@ -225,19 +226,17 @@ export default function Game() {
     // From the death screen the isDead -> false transition already counts it.
     if (!isDead) track('play');
     deleteSave();
-    // Reinitialize game state in place
     const state = gameState.current;
-    const fresh = createInitialGameState();
-    Object.assign(state, fresh);
+    startNewGame(state);
     setIsDead(false);
     setIsInventoryOpen(false);
-    setInventory({ ...fresh.player.inventory });
-    setDurability({ ...fresh.player.durability });
-    setDiscoveredItems({ ...fresh.discoveredItems });
-    setSelectedBlock(fresh.selectedBlock);
+    setInventory({ ...state.player.inventory });
+    setDurability({ ...state.player.durability });
+    setDiscoveredItems({ ...state.discoveredItems });
+    setSelectedBlock(state.selectedBlock);
     setStats({
-      health: fresh.player.health,
-      hunger: fresh.player.hunger,
+      health: state.player.health,
+      hunger: state.player.hunger,
       daysPlayed: 0,
     });
 
