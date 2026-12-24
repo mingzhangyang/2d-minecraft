@@ -59,6 +59,8 @@ describe('getCurrentGoal', () => {
     expect(getCurrentGoal(state)?.hint).toMatch(/east → about 950 blocks/);
     state.player.x = 1100 * TILE_SIZE;
     expect(getCurrentGoal(state)?.hint).toMatch(/← west about 100 blocks/);
+    state.player.x = 990 * TILE_SIZE;
+    expect(getCurrentGoal(state)?.hint).toMatch(/Break a block out of its brown frame/);
   });
 
   it('skips steps an existing player is already past', () => {

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { COCOA_ARMOUR_BLOCKS, COCOA_REWARD_BLOCKS, COCOA_TOOL_BLOCKS, TILE_SIZE } from '../../src/components/game/constants';
 import { BlockType } from '../../src/components/game/types';
-import { generateBaseColumnSync } from '../../src/components/game/world/generation';
+import { generateBaseColumnSync, getSurfaceY } from '../../src/components/game/world/generation';
 import { bagSlot, gridSlot, hotbarSlot, openGame, panel, readSave, tileCenter } from './helpers';
 
 const CANVAS = '.game-canvas';
@@ -164,6 +164,36 @@ test('from empty hands to an iron sword, following the goals', async ({ page }) 
   await craft(page, [[IRON_INGOT, [0, 3]], [STICK, [6]]], BlockType.IRON_SWORD);
   await page.keyboard.press('e');
   await expect(hotbarSlot(page, BlockType.IRON_SWORD)).toHaveText('1');
+});
+
+test('the portal can be opened by hand, and dying behind it leads back to it', async ({ page }) => {
+  await openGame(page, {
+    items: { [BlockType.IRON_INGOT]: 1 },
+    player: { x: 997 * TILE_SIZE, y: getSurfaceY(997) * TILE_SIZE - 49 },
+  });
+  await expect(goal(page)).toContainText('Break a block out of its brown frame');
+  await page.keyboard.down('d');
+  await page.waitForTimeout(400);
+  await page.keyboard.up('d');
+  // The frame's west side is column 999; open it at the player's height.
+  const feetRow = Math.floor(((await readSave(page)).player.y + 47) / TILE_SIZE);
+  for (const y of [feetRow, feetRow - 1]) await mine(page, 999, y);
+  await page.keyboard.down('d');
+  await page.keyboard.down('Space');
+  await expect(goal(page)).toContainText('5/5: Defeat the Cocoa Cat');
+  await page.keyboard.up('Space');
+  await page.keyboard.up('d');
+  expect((await readSave(page)).player.x).toBeGreaterThan(89_999 * TILE_SIZE);
+
+  // Reload with no health left: dead in the Cocoa world.
+  const save = await readSave(page);
+  save.player.health = 0;
+  await page.goto('/manifest.webmanifest');
+  await page.evaluate(data => localStorage.setItem('blockbuilder_save_v2', data), JSON.stringify(save));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Respawn' }).click();
+  await expect(goal(page)).toContainText('4/5: Find the portal');
+  expect(Math.floor((await readSave(page)).player.x / TILE_SIZE)).toBe(990);
 });
 
 /** Where the boss is on screen, read off its health bar the way a player would see it. */

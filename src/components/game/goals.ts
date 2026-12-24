@@ -19,6 +19,7 @@ const getPortalHint = (state: GameState): string => {
   const playerX = state.player.x / TILE_SIZE;
   const distances = ENTRY_PORTAL_COLUMNS.map(x => x - playerX);
   const nearest = distances.reduce((a, b) => (Math.abs(b) < Math.abs(a) ? b : a));
+  if (Math.abs(nearest) < 20) return 'Here it is! Break a block out of its brown frame and step inside.';
   // Rounded so the text does not change with every step.
   const blocks = Math.max(10, Math.round(Math.abs(nearest) / 10) * 10);
   const weapon = hasFound(state, BlockType.IRON_SWORD, BlockType.DIAMOND_SWORD, BlockType.COCOA_SWORD)
