@@ -5,7 +5,7 @@ import { BlockType, FurnaceData } from './game/types';
 import { createEmptyInventory } from './game/state';
 import { GameOverlay } from './game/ui/GameOverlay';
 import type { GameState, HoveredSlot, InventoryStack } from './game/runtime';
-import { createInitialGameState, respawnPlayer } from './game/runtime';
+import { createInitialGameState, respawnPlayer, withReturnedStacks } from './game/runtime';
 import { useGameLoop } from './game/hooks/useGameLoop';
 import { useLandscapeMode } from './game/hooks/useLandscapeMode';
 import { usePortraitDialogFocus } from './game/hooks/usePortraitDialogFocus';
@@ -38,11 +38,12 @@ export default function Game() {
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const hoveredSlotRef = useRef<HoveredSlot | null>(null);
   // Items on the cursor or in the grid have already left the player's inventory.
-  // These mirrors let closing the inventory return them in one synchronous step.
+  // These mirrors let closing the inventory and saving count them synchronously.
   const craftingGridRef = useRef(craftingGrid);
   craftingGridRef.current = craftingGrid;
   const cursorItemRef = useRef(cursorItem);
   cursorItemRef.current = cursorItem;
+  const getHeldStacks = () => [cursorItemRef.current, ...craftingGridRef.current];
   const gameStateRef = useRef<GameState | null>(null);
 
   if (gameStateRef.current === null) {
@@ -55,6 +56,7 @@ export default function Game() {
     canvasRef,
     gameState,
     isPaused: needsLandscape,
+    getHeldStacks,
     setShowControls,
     setShowHotbar,
     setIsInventoryOpen,
@@ -114,15 +116,11 @@ export default function Game() {
       setOpenFurnaceId(null);
       setFurnaceUI(null);
 
-      const returned = [cursorItemRef.current, ...craftingGridRef.current];
+      const newInv = withReturnedStacks(gameState.current.player.inventory, getHeldStacks());
       // Clear the mirrors now so a second close before the next render is a no-op.
       cursorItemRef.current = null;
       craftingGridRef.current = Array(9).fill(null);
 
-      const newInv = { ...gameState.current.player.inventory };
-      for (const stack of returned) {
-        if (stack) newInv[stack.type] = (newInv[stack.type] || 0) + stack.count;
-      }
       gameState.current.player.inventory = newInv;
       setInventory({ ...newInv });
       setCursorItem(null);

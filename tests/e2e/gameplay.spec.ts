@@ -198,6 +198,64 @@ test('a new game keeps nothing from the previous one', async ({ page }) => {
   expect(player.health).toBe(10);
 });
 
+test('right-clicking the world with an item does not turn it into a block', async ({ page }) => {
+  const items = [BlockType.APPLE, BlockType.STICK, BlockType.COAL, BlockType.WOODEN_SWORD, BlockType.COCOA_SWORD];
+  await openGame(page, { items: Object.fromEntries(items.map(item => [item, 1])) });
+
+  const target = tileCenter(page, SPAWN, 48, 28);
+  for (const item of items) {
+    await hotbarSlot(page, item).click();
+    await page.mouse.click(target.x, target.y, { button: 'right', delay: 80 });
+  }
+
+  const save = await readSave(page);
+  expect(save.worldDeltas).toEqual([]);
+  for (const item of items) expect(save.player.inventory[item], BlockType[item]).toBe(1);
+});
+
+test('reloading with items on the cursor and in the grid keeps them', async ({ page }) => {
+  await openGame(page, { items: { [BlockType.WOOD]: 10, [BlockType.STONE]: 20 } });
+  await page.keyboard.press('e');
+  await bagSlot(page, BlockType.WOOD).click();
+  await gridSlot(page, 0).click();
+  await bagSlot(page, BlockType.STONE).click();
+  await expect(cursorStack(page)).toBeVisible();
+
+  await page.reload();
+  await expect(hotbarSlot(page, BlockType.WOOD)).toHaveText('10');
+  await expect(hotbarSlot(page, BlockType.STONE)).toHaveText('20');
+});
+
+test('a save with missing fields still opens and keeps the rest', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await openGame(
+    page,
+    { items: { [BlockType.STONE]: 20 }, worldDeltas: [[48, 28, BlockType.BRICKS]] },
+    save => {
+      delete save.player.x;
+      delete save.player.durability;
+      delete save.discoveredItems;
+      delete save.furnaces;
+    },
+  );
+
+  await expect(hotbarSlot(page, BlockType.STONE)).toHaveText('20');
+  const first = await readSave(page);
+  expect(first.worldDeltas).toEqual([[48, 28, BlockType.BRICKS]]);
+  await page.waitForTimeout(300);
+  expect((await readSave(page)).tick).toBeGreaterThan(first.tick);
+  expect(errors).toEqual([]);
+});
+
+test('a save without an inventory opens instead of a blank page', async ({ page }) => {
+  await openGame(page, {}, save => {
+    save.player = {};
+  });
+  await expect(page.locator('canvas')).toBeVisible();
+  await expect(hotbarSlot(page, BlockType.COCOA_PICKAXE)).toHaveText('1');
+});
+
 for (const hz of [30, 144]) {
   test(`the game runs at 60 ticks per second on a ${hz} Hz display`, async ({ page }) => {
     await page.addInitScript(rate => {

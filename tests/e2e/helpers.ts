@@ -22,8 +22,15 @@ type SaveOptions = {
  */
 export const SPAWN = { x: 50 * TILE_SIZE, y: 911 };
 
-/** Starts the game from a crafted save, so tests set up state without touching internals. */
-export async function openGame(page: Page, options: SaveOptions = {}) {
+/**
+ * Starts the game from a crafted save, so tests set up state without touching internals.
+ * `damage` can break the save before the game reads it.
+ */
+export async function openGame(
+  page: Page,
+  options: SaveOptions = {},
+  damage: (save: Record<string, any>) => void = () => {},
+) {
   const items = options.items ?? {};
   const discovered = [...Object.keys(items).map(Number), ...(options.discovered ?? [])];
   const save = {
@@ -46,7 +53,13 @@ export async function openGame(page: Page, options: SaveOptions = {}) {
     },
     worldDeltas: options.worldDeltas ?? [],
   };
-  await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [SAVE_KEY, JSON.stringify(save)]);
+  damage(save);
+  await page.addInitScript(([key, value]) => {
+    // Only on the first load, so a test that reloads sees the game's own save.
+    if (sessionStorage.getItem('save-seeded')) return;
+    sessionStorage.setItem('save-seeded', '1');
+    localStorage.setItem(key, value);
+  }, [SAVE_KEY, JSON.stringify(save)]);
   await page.goto('/');
   await page.locator('.game-hotbar').waitFor();
   await page.waitForTimeout(100); // let the first frames position the camera

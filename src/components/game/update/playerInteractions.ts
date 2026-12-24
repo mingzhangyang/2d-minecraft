@@ -4,6 +4,7 @@ import { AnimalType, BlockType } from '../types';
 import type { FurnaceData } from '../types';
 import type { GameState } from '../runtime';
 import {
+  isPlaceableBlock,
   isReplaceableBlock,
 } from '../constants';
 import {
@@ -131,7 +132,11 @@ export const handleInteract = (
     }
 
     // Place block
-    if (isReplaceableBlock(state.world[gridX][gridY]) && state.player.inventory[state.selectedBlock] > 0) {
+    if (
+      isPlaceableBlock(state.selectedBlock) &&
+      isReplaceableBlock(state.world[gridX][gridY]) &&
+      state.player.inventory[state.selectedBlock] > 0
+    ) {
       const blockRect = { x: gridX * TILE_SIZE, y: gridY * TILE_SIZE, width: TILE_SIZE, height: TILE_SIZE };
       if (!isIntersecting(state.player, blockRect)) {
         soundEngine.place();
