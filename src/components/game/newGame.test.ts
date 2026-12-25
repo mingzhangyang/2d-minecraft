@@ -6,6 +6,7 @@ import { createInitialGameState } from './runtime';
 import { AnimalType, BlockType } from './types';
 import type { Animal } from './types';
 import { updateAnimals } from './update/updateAnimalSystem';
+import { getWorldSeed, getWorldSurfaceY } from './world';
 import { rewindOrSaveHistory } from './update/updateWorldSystem';
 
 const createAnimal = (id: number, type: AnimalType, x: number, y: number): Animal => {
@@ -18,6 +19,17 @@ const createAnimal = (id: number, type: AnimalType, x: number, y: number): Anima
 };
 
 describe('startNewGame', () => {
+  it('starts in a different world every time', () => {
+    const state = createInitialGameState();
+    const seeds = [getWorldSeed(state.world)];
+    for (let i = 0; i < 3; i++) {
+      startNewGame(state);
+      seeds.push(getWorldSeed(state.world));
+      expect(Math.floor(state.player.y / TILE_SIZE)).toBe(getWorldSurfaceY(state.world, 50) - 2);
+    }
+    expect(new Set(seeds).size).toBe(4);
+  });
+
   it('cannot be rewound into the previous game', () => {
     const state = createInitialGameState();
     state.player.inventory[BlockType.DIAMOND] = 50;

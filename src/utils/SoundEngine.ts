@@ -281,6 +281,7 @@ export class SoundEngine {
     else if (type === 'COW') this.playTone(100, 'sawtooth', 0.5, 0.05, withDefaults);
     else if (type === 'CHICKEN') this.playTone(600, 'square', 0.1, 0.05, withDefaults);
     else if (type === 'SNAKE' || type === 'STRIPED_SNAKE' || type === 'TIGER_SNAKE') this.playNoise(0.3, 0.05, withDefaults);
+    else if (type === 'ZOMBIE') this.playTone(75, 'sawtooth', 0.5, 0.05, withDefaults);
     else if (type === 'BIRD') this.playTone(1200, 'sine', 0.1, 0.05, withDefaults);
     else if (type === 'FISH' || type === 'ORCA' || type === 'DOLPHIN' || type === 'SHARK') this.playNoise(0.2, 0.05, withDefaults);
   }

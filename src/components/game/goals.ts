@@ -69,7 +69,10 @@ const STEPS: GoalStep[] = [
       ) {
         return 'Iron needs a stone pickaxe: 3 stone in a row with 2 sticks below the middle one.';
       }
-      if (!hasFound(state, BlockType.IRON_ORE)) return 'Dig deeper and mine the stone with tan specks: iron ore.';
+      if (!hasFound(state, BlockType.IRON_ORE)) {
+        const light = hasFound(state, BlockType.TORCH) ? '' : ' Too dark? Coal above a stick makes 4 torches.';
+        return `Dig deeper or find a cave, and mine the stone with tan specks: iron ore.${light}`;
+      }
       if (!hasFound(state, BlockType.FURNACE)) return 'Craft a furnace: a ring of 8 stone.';
       return 'Place the furnace, right-click it, and add the ore on top and wood or coal below.';
     },

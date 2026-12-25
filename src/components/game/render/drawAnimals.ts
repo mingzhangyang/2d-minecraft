@@ -428,6 +428,24 @@ const drawBossStatus = (ctx: CanvasRenderingContext2D, animal: Animal) => {
   }
 };
 
+const drawZombie: AnimalDrawFn = (ctx, animal) => {
+  const { x, y, width, height, facing } = animal;
+  // Torn clothes
+  ctx.fillStyle = '#37474F';
+  ctx.fillRect(x + 1, y + 14, width - 2, height - 28);
+  ctx.fillStyle = '#263238';
+  const stride = animal.state === 'walking' ? Math.sin(x / 6) * 3 : 0;
+  ctx.fillRect(x + 2 + stride, y + height - 14, 7, 14);
+  ctx.fillRect(x + width - 9 - stride, y + height - 14, 7, 14);
+  // Head and arms, stretched out towards the player
+  ctx.fillStyle = '#5E8C4A';
+  ctx.fillRect(x + 2, y, width - 4, 15);
+  ctx.fillRect(facing === 1 ? x + width / 2 : x + width / 2 - 18, y + 17, 18, 5);
+  ctx.fillStyle = '#FF5252';
+  ctx.fillRect(facing === 1 ? x + 9 : x + 4, y + 5, 3, 3);
+  ctx.fillRect(facing === 1 ? x + 15 : x + 10, y + 5, 3, 3);
+};
+
 const drawByType: Record<AnimalType, AnimalDrawFn> = {
   [AnimalType.PIG]: drawPig,
   [AnimalType.COW]: drawCow,
@@ -445,6 +463,7 @@ const drawByType: Record<AnimalType, AnimalDrawFn> = {
   [AnimalType.JAGUAR]: drawBigCat,
   [AnimalType.BLACK_JAGUAR]: drawBigCat,
   [AnimalType.COCOA_CAT]: drawBigCat,
+  [AnimalType.ZOMBIE]: drawZombie,
 };
 
 export const drawAnimals = ({ ctx, state }: DrawAnimalsParams) => {

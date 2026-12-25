@@ -4,6 +4,7 @@ import { loadGame, saveGame } from './persistence';
 import { createInitialGameState } from './runtime';
 import type { GameState } from './runtime';
 import { BlockType, Weather } from './types';
+import { CLASSIC_SEED, generateBaseColumnSync, getSurfaceY, getWorldSeed } from './world';
 
 const SAVE_KEY = 'blockbuilder_save_v2';
 type Json = Record<string, any>;
@@ -74,6 +75,36 @@ describe('save games', () => {
       expect(state[key], key).toEqual(original[key]);
     }
     expect(state.world[60][5]).toBe(BlockType.BRICKS);
+  });
+
+  it('keeps the terrain of a seeded world, including its torches', () => {
+    const original = createInitialGameState(987654321);
+    original.world[60][5] = BlockType.TORCH;
+    saveGame(original);
+    const { state } = load();
+    expect(getWorldSeed(state.world)).toBe(987654321);
+    expect(state.world[60][5]).toBe(BlockType.TORCH);
+    for (const x of [0, 61, 250, 999]) {
+      expect(Array.from(state.world[x])).toEqual(generateBaseColumnSync(x, 987654321));
+    }
+  });
+
+  it('opens a save from before seeds, or with a broken one, in the classic world', () => {
+    for (const seed of [undefined, null, 'bad', -1, 1.5, 2 ** 32]) {
+      const { loaded, state } = loadDamaged(save => {
+        save.seed = seed;
+        delete save.player.x;
+      });
+      expect(loaded).toBe(true);
+      expect(getWorldSeed(state.world)).toBe(CLASSIC_SEED);
+      expect(state.world[60][5]).toBe(BlockType.BRICKS);
+      for (const x of [0, 61, 250, 999]) expect(Array.from(state.world[x])).toEqual(generateBaseColumnSync(x));
+      // Everything placed by surface height belongs to the loaded world, not the discarded new one.
+      expect(state.player.y).toBe((getSurfaceY(50) - 2) * TILE_SIZE);
+      // And goes on being saved as the classic world.
+      saveGame(state);
+      expect(JSON.parse(localStorage.getItem(SAVE_KEY)!).seed).toBe(CLASSIC_SEED);
+    }
   });
 
   it('saves items held on the cursor or in the crafting grid as inventory', () => {

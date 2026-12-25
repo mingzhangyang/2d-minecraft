@@ -9,7 +9,16 @@ import {
   Player,
   Weather,
 } from './types';
-import { ENTRY_PORTAL_COLUMNS, generateWorld, getSurfaceY, isInCocoaWorld, spawnAnimals } from './world';
+import {
+  createWorldSeed,
+  ENTRY_PORTAL_COLUMNS,
+  generateWorld,
+  getWorldSurfaceY,
+  isInCocoaWorld,
+  RESPAWN_OFFSET_COLUMNS,
+  RESPAWN_REGION_COLUMNS,
+  spawnAnimals,
+} from './world';
 
 export type InventoryStack = { type: BlockType; count: number };
 export type HoveredSlot =
@@ -130,10 +139,15 @@ export const withReturnedStacks = (
   return result;
 };
 
-export const createInitialPlayer = (): Player => ({
-  inventory: createEmptyInventory(),
+/** Where the player starts: the height of the spawn point differs from world to world. */
+export const getSpawnPosition = (world: GameState['world']) => ({
   x: SPAWN_X * TILE_SIZE,
-  y: (getSurfaceY(SPAWN_X) - 2) * TILE_SIZE,
+  y: (getWorldSurfaceY(world, SPAWN_X) - 2) * TILE_SIZE,
+});
+
+export const createInitialPlayer = (world: GameState['world']): Player => ({
+  inventory: createEmptyInventory(),
+  ...getSpawnPosition(world),
   vx: 0,
   vy: 0,
   width: 24,
@@ -169,8 +183,8 @@ export const clonePlayer = (player: Player): Player => ({
   durability: { ...player.durability },
 });
 
-export const createInitialGameState = (): GameState => {
-  const world = generateWorld();
+export const createInitialGameState = (seed: number = createWorldSeed()): GameState => {
+  const world = generateWorld(seed);
 
   return {
     tick: 0,
@@ -192,7 +206,7 @@ export const createInitialGameState = (): GameState => {
     discoveredItems: {},
     history: [],
     cocoaCatDefeated: false,
-    player: createInitialPlayer(),
+    player: createInitialPlayer(world),
     camera: {
       x: 0,
       y: 0,
@@ -203,11 +217,6 @@ export const createInitialGameState = (): GameState => {
     mouse: { x: 0, y: 0, leftDown: false, rightDown: false },
   };
 };
-
-/** Dying costs the current stretch of the journey, not all of it. */
-const RESPAWN_REGION_COLUMNS = 100;
-/** Keeps respawns clear of the portals, which stand at the start of a region. */
-const RESPAWN_OFFSET_COLUMNS = 10;
 
 /**
  * The column to respawn at: near the start of the region the player died in, or
@@ -223,7 +232,7 @@ export const getRespawnColumn = (playerX: number): number => {
 const getRespawnFeetRow = (state: GameState, column: number): number => {
   const isFree = (y: number) =>
     y < 0 || [column - 1, column, column + 1].every(x => isNonCollidingBlock(state.world[x][y]));
-  let feet = getSurfaceY(column) - 1;
+  let feet = getWorldSurfaceY(state.world, column) - 1;
   while (feet > 1 && !(isFree(feet) && isFree(feet - 1))) feet--;
   return feet;
 };

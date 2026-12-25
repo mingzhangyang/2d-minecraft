@@ -15,7 +15,7 @@ import { isTransparentBlock } from '../constants';
 import { AnimalType, BlockType } from '../types';
 import type { Animal } from '../types';
 import type { CollisionChecker, Intersector } from './updateContext';
-import { getSurfaceY, getValidSpawnX } from '../world';
+import { getValidSpawnX, getWorldSurfaceY } from '../world';
 import { SpatialHash } from '../spatialHash';
 import { ANIMAL_DEFS } from '../animalDefinitions';
 import { nextId } from '../ids';
@@ -25,6 +25,7 @@ import {
   applyMovementSpeed,
 } from './animalBehavior';
 import { applyCocoaCatMovement, applyCocoaCatTouch } from './cocoaCat';
+import { applyZombieTouch, burnInDaylight, spawnZombie } from './zombies';
 import { applyAnimalPhysics } from './animalPhysics';
 import { applyAnimalCombat } from './animalCombat';
 
@@ -163,6 +164,11 @@ for (let i = state.droppedItems.length - 1; i >= 0; i--) {
 }
 };
 
+export const spawnNightEnemies = (state: GameState) => {
+  const zombie = spawnZombie(state);
+  if (zombie && animalGridSeeded) animalGrid.insert(zombie);
+};
+
 export const spawnAnimals = (state: GameState) => {
   const { player } = state;
 // Animal spawning logic
@@ -183,7 +189,8 @@ if (state.tick % 60 === 0) { // Check every second
     [AnimalType.LEOPARD]: 0,
     [AnimalType.JAGUAR]: 0,
     [AnimalType.BLACK_JAGUAR]: 0,
-    [AnimalType.COCOA_CAT]: 0
+    [AnimalType.COCOA_CAT]: 0,
+    [AnimalType.ZOMBIE]: 0,
   };
   for (const a of state.animals) {
     if (counts[a.type] !== undefined) {
@@ -213,7 +220,7 @@ if (state.tick % 60 === 0) { // Check every second
     const spawnX = getValidSpawnX(typeToSpawn, state.world, player.x);
 
     if (spawnX !== null && Math.abs(spawnX * TILE_SIZE - player.x) > ANIMAL_SPAWN_MIN_DISTANCE) {
-      const surfaceY = getSurfaceY(spawnX);
+      const surfaceY = getWorldSurfaceY(state.world, spawnX);
 
       let canSpawn = true;
       const isWaterAnimal = typeToSpawn === AnimalType.FISH || typeToSpawn === AnimalType.ORCA || typeToSpawn === AnimalType.DOLPHIN || typeToSpawn === AnimalType.SHARK;
@@ -302,6 +309,17 @@ const handleAnimalDeath = (animal: Animal, state: GameState): void => {
         type,
         id: nextId(),
       });
+    });
+  } else if (animal.type === AnimalType.ZOMBIE) {
+    // The makings of four torches, but only for those who fought it.
+    if (!animal.aggro) return;
+    state.droppedItems.push({
+      x: animal.x + animal.width / 2 - 8,
+      y: animal.y + animal.height / 2 - 8,
+      vx: (Math.random() - 0.5) * 4,
+      vy: -4,
+      type: BlockType.COAL,
+      id: nextId(),
     });
   } else if (animal.type !== AnimalType.ANT) {
     const isSnake =
@@ -433,6 +451,8 @@ export const updateAnimals = ({
       if (animal.regenTimer >= 60) { animal.health++; animal.regenTimer = 0; }
     }
 
+    if (animal.type === AnimalType.ZOMBIE) burnInDaylight(animal, state);
+
     animal.stateTime--;
 
     const intent = computeAnimalTarget(animal, state, animalGrid, foodItems, playAnimalSfx);
@@ -447,5 +467,6 @@ export const updateAnimals = ({
     animalGrid.insert(animal);            // reinsert at new position for combat queries
     applyAnimalCombat(animal, state, animalGrid, isIntersecting, playAnimalSfx, intent);
     if (animal.type === AnimalType.COCOA_CAT) applyCocoaCatTouch(animal, state, isIntersecting);
+    if (animal.type === AnimalType.ZOMBIE) applyZombieTouch(animal, state, isIntersecting);
   }
 };

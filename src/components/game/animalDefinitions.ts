@@ -30,4 +30,6 @@ export const ANIMAL_DEFS: Record<AnimalType, AnimalDef> = {
   [AnimalType.JAGUAR]:       { width: 24,  height: 16,  health: 20,  attackDamage: 8,  attackPattern: 'lunge',   maxCount: 5,  spawnBiomes: [0,6,8] },
   [AnimalType.BLACK_JAGUAR]: { width: 24,  height: 16,  health: 20,  attackDamage: 8,  attackPattern: 'lunge',   maxCount: 5,  spawnBiomes: [0,6,8] },
   [AnimalType.COCOA_CAT]:    { width: 120, height: 120, health: COCOA_CAT_HEALTH, attackDamage: 0,  attackPattern: 'lunge',   maxCount: 1,  spawnBiomes: [] },
+  /** Comes at night, see update/zombies.ts. */
+  [AnimalType.ZOMBIE]:       { width: 22,  height: 46,  health: 12,  attackDamage: 2,  attackPattern: 'normal',  maxCount: 3,  spawnBiomes: [] },
 };

@@ -1,8 +1,18 @@
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../constants';
 import { BlockType } from '../types';
-import { generateBaseColumnSync } from './generation';
+import {
+  CLASSIC_SEED,
+  generateBaseColumnSync,
+  getBiome,
+  getGroundY,
+  getSurfaceY,
+} from './generation';
+import type { BiomeType } from './generation';
 
 type WorldMeta = {
+  seed: number;
+  /** Goes up with every changed block, so that lighting knows when it is out of date. */
+  revision: number;
   target: BlockType[][];
   generatedColumns: Set<number>;
   dirtyColumns: Set<number>;
@@ -63,7 +73,7 @@ const ensureColumnState = (meta: WorldMeta, x: number): ColumnState => {
 const ensureBaseColumn = (meta: WorldMeta, x: number) => {
   const state = ensureColumnState(meta, x);
   if (!state.base) {
-    state.base = generateBaseColumnSync(x);
+    state.base = generateBaseColumnSync(x, meta.seed);
     meta.generatedColumns.add(x);
   }
   return state.base;
@@ -97,6 +107,7 @@ const setColumnValue = (meta: WorldMeta, x: number, y: number, value: BlockType)
   }
 
   meta.generatedColumns.add(x);
+  meta.revision++;
 };
 
 const createColumnProxy = (meta: WorldMeta, x: number) => {
@@ -128,6 +139,19 @@ const createColumnProxy = (meta: WorldMeta, x: number) => {
   }) as BlockType[];
   return state.proxy;
 };
+
+// Terrain depends on the seed. Game code that has a world asks these instead of the
+// generator, so it cannot look up the terrain of a different world by mistake.
+
+export const getWorldSeed = (world: BlockType[][]): number => WORLD_META.get(world)?.seed ?? CLASSIC_SEED;
+
+export const getWorldRevision = (world: BlockType[][]): number => WORLD_META.get(world)?.revision ?? 0;
+
+export const getWorldSurfaceY = (world: BlockType[][], x: number): number => getSurfaceY(x, getWorldSeed(world));
+
+export const getWorldGroundY = (world: BlockType[][], x: number): number => getGroundY(x, getWorldSeed(world));
+
+export const getWorldBiome = (world: BlockType[][], x: number): BiomeType => getBiome(x, getWorldSeed(world));
 
 export const getGeneratedWorldColumns = (world: BlockType[][]): number[] => {
   const meta = WORLD_META.get(world);
@@ -308,7 +332,7 @@ const dispatchPrefetchBatchToWorker = (meta: WorldMeta, worker: Worker) => {
   }
 
   meta.prefetchWorkerBusy = true;
-  worker.postMessage({ columns: batch });
+  worker.postMessage({ seed: meta.seed, columns: batch });
   return true;
 };
 
@@ -434,10 +458,13 @@ export const evictWorldColumns = (world: BlockType[][], keepStartX: number, keep
   }
 };
 
-export const generateWorld = (): BlockType[][] => {
+/** Without a seed this is the classic world, the one all saves without a seed belong to. */
+export const generateWorld = (seed: number = CLASSIC_SEED): BlockType[][] => {
   const target = new Array(WORLD_WIDTH) as BlockType[][];
   target.length = WORLD_WIDTH;
   const meta: WorldMeta = {
+    seed,
+    revision: 0,
     target,
     generatedColumns: new Set<number>(),
     dirtyColumns: new Set<number>(),
@@ -475,6 +502,7 @@ export const generateWorld = (): BlockType[][] => {
           state.edits = null;
           state.proxy = createColumnProxy(meta, index);
           meta.dirtyColumns.delete(index);
+          meta.revision++;
           return Reflect.set(arr, prop, state.proxy, receiver);
         }
       }

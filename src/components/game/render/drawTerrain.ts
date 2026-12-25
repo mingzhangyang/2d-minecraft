@@ -1,7 +1,12 @@
-import { STARS, TILE_SIZE, WORLD_HEIGHT, WORLD_WIDTH } from '../constants';
+import { isNonCollidingBlock, STARS, TILE_SIZE, WORLD_HEIGHT, WORLD_WIDTH } from '../constants';
 import { drawBlockCached } from './rendering';
 import { BlockType } from '../types';
+import { getWorldGroundY } from '../world';
 import type { TimedDrawGameContext } from './drawContext';
+
+/** The rock behind caves and shafts, where the sky would otherwise show through. */
+const CAVE_WALL_COLOR = '#4a4540';
+const CAVE_WALL_MARK_COLOR = '#423d38';
 
 export const drawTerrain = ({ canvas, ctx, state, timeProgress, sunHeight }: TimedDrawGameContext) => {
   ctx.fillStyle = '#0B0B2A';
@@ -50,8 +55,16 @@ export const drawTerrain = ({ canvas, ctx, state, timeProgress, sunHeight }: Tim
   const endY = Math.min(WORLD_HEIGHT, Math.ceil((state.camera.y + state.camera.height) / TILE_SIZE));
 
   for (let x = startX; x < endX; x++) {
+    const groundY = getWorldGroundY(state.world, x);
     for (let y = startY; y < endY; y++) {
       const block = state.world[x][y];
+      if (y > groundY && isNonCollidingBlock(block)) {
+        ctx.fillStyle = CAVE_WALL_COLOR;
+        ctx.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+        ctx.fillStyle = CAVE_WALL_MARK_COLOR;
+        ctx.fillRect(x * TILE_SIZE + 4, y * TILE_SIZE + 6, 12, 4);
+        ctx.fillRect(x * TILE_SIZE + 18, y * TILE_SIZE + 20, 10, 4);
+      }
       if (block !== BlockType.AIR) {
         drawBlockCached(ctx, x * TILE_SIZE, y * TILE_SIZE, block);
       }

@@ -3,6 +3,7 @@ import { getRequiredProgress } from '../crafting';
 import { BlockType, Weather } from '../types';
 import type { GameState } from '../runtime';
 import type { LitDrawGameContext } from './drawContext';
+import { drawLighting } from './lighting';
 
 type DrawWorldOverlaysParams = {
   ctx: CanvasRenderingContext2D;
@@ -56,18 +57,10 @@ if (distSq <= currentReach * currentReach && gridX >= 0 && gridX < WORLD_WIDTH &
 };
 
 export const drawScreenOverlays = ({ canvas, ctx, state, sunHeight }: LitDrawGameContext) => {
-// Ambient Darkness (Multiply Blend Mode)
+// Darkness of the night and below ground, brightened by torches
 const darkness = Math.max(0, Math.min(1, -sunHeight * 1.2 + 0.2));
-if (darkness > 0) {
-  ctx.save();
-  ctx.globalCompositeOperation = 'multiply';
-  const r = Math.floor(255 - darkness * (255 - 100));
-  const g = Math.floor(255 - darkness * (255 - 100));
-  const b = Math.floor(255 - darkness * (255 - 150));
-  ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.restore();
-}
+const skyColor = [100, 100, 150].map(night => 1 - darkness * (1 - night / 255));
+drawLighting(canvas, ctx, state, skyColor);
 
 // Draw weather
 if (state.weather !== Weather.CLEAR) {

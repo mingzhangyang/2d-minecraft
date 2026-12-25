@@ -137,7 +137,12 @@ export const handleInteract = (
       state.player.inventory[state.selectedBlock] > 0
     ) {
       const blockRect = { x: gridX * TILE_SIZE, y: gridY * TILE_SIZE, width: TILE_SIZE, height: TILE_SIZE };
-      if (!isIntersecting(state.player, blockRect)) {
+      const isTorch = state.selectedBlock === BlockType.TORCH;
+      // A torch does not get in the player's way, but it needs air to burn.
+      const canPlace = isTorch
+        ? state.world[gridX][gridY] !== BlockType.WATER && state.world[gridX][gridY] !== BlockType.MAGMA
+        : !isIntersecting(state.player, blockRect);
+      if (canPlace) {
         soundEngine.place();
         state.world[gridX][gridY] = state.selectedBlock;
         state.player.inventory[state.selectedBlock]--;

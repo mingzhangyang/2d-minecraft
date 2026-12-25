@@ -4,6 +4,7 @@ import { INVENTORY_BLOCKS, MAX_DURABILITY } from '../constants';
 import type { Goal } from '../goals';
 import { BlockIcon } from '../render/rendering';
 import { BlockType, FurnaceData } from '../types';
+import { CLASSIC_SEED } from '../world';
 import type { FurnaceSlotType, HoveredSlot, InventoryStack } from '../runtime';
 
 type GameStats = {
@@ -26,6 +27,7 @@ type GameOverlayProps = {
   cursorItem: InventoryStack | null;
   mousePos: { x: number; y: number };
   stats: GameStats;
+  worldSeed: number;
   goal: Goal | null;
   inventory: Record<number, number>;
   durability: Record<number, number>;
@@ -123,6 +125,7 @@ export function GameOverlay({
   cursorItem,
   mousePos,
   stats,
+  worldSeed,
   goal,
   inventory,
   durability,
@@ -354,6 +357,7 @@ export function GameOverlay({
           <p>C : Toggle Controls</p>
           <p>H : Toggle Hotbar</p>
           <p className="mt-2 font-bold text-yellow-300">Days Played: {stats.daysPlayed}</p>
+          <p>World Seed: {worldSeed === CLASSIC_SEED ? 'Classic' : worldSeed}</p>
           {autoRespawn && <p className="font-bold text-green-400">Auto-Respawn: ON</p>}
         </div>
       )}
